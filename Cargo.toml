@@ -3,6 +3,20 @@ name = "desktop-timer"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "desktop-timer"
+path = "src/main.rs"
+
+[package.metadata.bundle]
+name = "Desktop Timer"
+identifier = "design.hiester.desktoptimer"
+category = "Utility"
+short_description = "A simple desktop timer."
+long_description = """
+A minimalist desktop timer built with Rust and Slint.
+Features always-on-top, corner snapping, and audio alerts.
+"""
+
 [dependencies]
 env_logger = "0.11"
 log = "0.4"
