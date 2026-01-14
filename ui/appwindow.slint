@@ -1,6 +1,5 @@
 import { LineEdit } from "std-widgets.slint";
-import "../assets/fonts/Lato-Regular.ttf";
-import "../assets/fonts/Lato-Bold.ttf";
+import "../assets/fonts/MonaSans-Light.ttf";
 import "../assets/fonts/Arimo-Regular.ttf";
 import "../assets/fonts/Arimo-Bold.ttf";
 
@@ -81,17 +80,20 @@ export component AppWindow inherits Window {
                     Text {
                         text: root.minutes-display;
                         font-size: 40px;
-                        font-family: "Lato";
+                        font-family: "Mona Sans";
+                        font-weight: 300;
                         color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
                         horizontal-alignment: right;
                         vertical-alignment: center;
+                        width: 56px;
                         animate color { duration: 300ms; easing: ease-in-out; }
                     }
                     Text {
                         text: ":";
                         width: 13px;
                         font-size: 40px;
-                        font-family: "Lato";
+                        font-family: "Mona Sans";
+                        font-weight: 300;
                         color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
                         opacity: root.colon-visible ? 1.0 : 0.2;
                         horizontal-alignment: center;
@@ -101,10 +103,12 @@ export component AppWindow inherits Window {
                     Text {
                         text: root.seconds-display;
                         font-size: 40px;
-                        font-family: "Lato";
+                        font-family: "Mona Sans";
+                        font-weight: 300;
                         color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
                         horizontal-alignment: left;
                         vertical-alignment: center;
+                        width: 64px;
                         animate color { duration: 300ms; easing: ease-in-out; }
                     }
                 }

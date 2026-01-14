@@ -44,7 +44,7 @@ These should be treated as defaults and tuned after seeing the app on-screen.
   - Secondary label/buttons: 12–14 px
 - Current fonts:
   - Default UI: Arimo
-  - Primary time display: Lato
+  - Primary time display: Mona Sans Light
 
 ## Layout
 
