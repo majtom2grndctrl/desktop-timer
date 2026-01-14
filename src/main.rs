@@ -34,7 +34,7 @@ impl TimerState {
             _stream: None,
         }
     }
-    
+
     fn remaining(&self) -> Duration {
         let elapsed_current = if self.running {
             if let Some(start) = self.start_time {
@@ -45,7 +45,7 @@ impl TimerState {
         } else {
             Duration::ZERO
         };
-        
+
         let total_elapsed = self.elapsed_accumulated + elapsed_current;
         if total_elapsed >= self.target_duration {
             Duration::ZERO
@@ -110,7 +110,7 @@ fn play_alert_sound(state: &mut TimerState) {
     let sound_data = include_bytes!("../assets/sounds/825219__fenrir21__formula-1-radio.mp3");
     let mut appended = 0;
 
-    for _ in 0..3 {
+    for _ in 0..5 {
         let cursor = Cursor::new(sound_data.as_ref());
         match rodio::Decoder::try_from(cursor) {
             Ok(source) => {
@@ -141,15 +141,18 @@ fn main() -> Result<(), slint::PlatformError> {
     // --- Window Placement Logic ---
     ui.window().with_winit_window(|winit_window| {
         winit_window.set_window_level(slint::winit_030::winit::window::WindowLevel::AlwaysOnTop);
-        
-        let monitor = winit_window.primary_monitor().or_else(|| winit_window.current_monitor());
+
+        let monitor = winit_window
+            .primary_monitor()
+            .or_else(|| winit_window.current_monitor());
         if let Some(monitor) = monitor {
             let screen_size = monitor.size();
             let window_size = winit_window.outer_size();
             let padding = 12;
             let x = screen_size.width as i32 - window_size.width as i32 - padding;
             let y = screen_size.height as i32 - window_size.height as i32 - padding;
-            winit_window.set_outer_position(slint::winit_030::winit::dpi::PhysicalPosition::new(x, y));
+            winit_window
+                .set_outer_position(slint::winit_030::winit::dpi::PhysicalPosition::new(x, y));
         } else {
             warn!("no monitor detected; skipping initial window placement");
         }
@@ -158,80 +161,84 @@ fn main() -> Result<(), slint::PlatformError> {
     // --- Timer Logic ---
     let state = Rc::new(RefCell::new(TimerState::new(10)));
     let timer = slint::Timer::default();
-    
+
     let ui_handle = ui.as_weak();
     let state_copy = state.clone();
 
-    timer.start(slint::TimerMode::Repeated, Duration::from_millis(250), move || {
-        let mut state = state_copy.borrow_mut();
-        let remaining = state.remaining();
-        
-        if state.running && remaining.is_zero() {
-            // Time's up!
-            state.running = false;
-            state.start_time = None;
-            state.elapsed_accumulated = state.target_duration;
-            
-            // Trigger alert
-            state.alerting = true;
-            state.alert_start_time = Some(Instant::now());
-            
-            play_alert_sound(&mut state);
-        }
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(250),
+        move || {
+            let mut state = state_copy.borrow_mut();
+            let remaining = state.remaining();
 
-        if let Some(ui) = ui_handle.upgrade() {
-            // Handle Alert Blink
-            let mut display_visible = true;
-            if state.alerting {
-                if let Some(start) = state.alert_start_time {
-                    let elapsed = start.elapsed();
-                    if elapsed > state.alert_duration {
-                        state.stop_alert();
-                    } else {
-                        // Blink 1s on, 1s off
-                        if (elapsed.as_secs() % 2) == 1 {
-                             display_visible = false;
+            if state.running && remaining.is_zero() {
+                // Time's up!
+                state.running = false;
+                state.start_time = None;
+                state.elapsed_accumulated = state.target_duration;
+
+                // Trigger alert
+                state.alerting = true;
+                state.alert_start_time = Some(Instant::now());
+
+                play_alert_sound(&mut state);
+            }
+
+            if let Some(ui) = ui_handle.upgrade() {
+                // Handle Alert Blink
+                let mut display_visible = true;
+                if state.alerting {
+                    if let Some(start) = state.alert_start_time {
+                        let elapsed = start.elapsed();
+                        if elapsed > state.alert_duration {
+                            state.stop_alert();
+                        } else {
+                            // Blink 1s on, 1s off
+                            if (elapsed.as_secs() % 2) == 1 {
+                                display_visible = false;
+                            }
                         }
                     }
                 }
-            }
 
-            let total_millis = remaining.as_millis();
-            let total_seconds = total_millis / 1000;
-            let minutes = total_seconds / 60;
-            let seconds = total_seconds % 60;
-            
-            if display_visible {
-                let minutes_tens = (minutes / 10).to_string();
-                let minutes_ones = (minutes % 10).to_string();
-                let is_single = minutes < 10;
-                
-                let seconds_str = format!("{:02}", seconds);
-                let colon_vis = if state.running && !state.alerting {
-                    // Flash every 750ms
-                    (total_millis / 750) % 2 == 0
+                let total_millis = remaining.as_millis();
+                let total_seconds = total_millis / 1000;
+                let minutes = total_seconds / 60;
+                let seconds = total_seconds % 60;
+
+                if display_visible {
+                    let minutes_tens = (minutes / 10).to_string();
+                    let minutes_ones = (minutes % 10).to_string();
+                    let is_single = minutes < 10;
+
+                    let seconds_str = format!("{:02}", seconds);
+                    let colon_vis = if state.running && !state.alerting {
+                        // Flash every 750ms
+                        (total_millis / 750) % 2 == 0
+                    } else {
+                        true
+                    };
+
+                    ui.set_minutes_tens_display(minutes_tens.into());
+                    ui.set_minutes_ones_display(minutes_ones.into());
+                    ui.set_minutes_is_single_digit(is_single);
+                    ui.set_seconds_display(seconds_str.into());
+                    ui.set_colon_visible(colon_vis);
                 } else {
-                    true
-                };
-                
-                ui.set_minutes_tens_display(minutes_tens.into());
-                ui.set_minutes_ones_display(minutes_ones.into());
-                ui.set_minutes_is_single_digit(is_single);
-                ui.set_seconds_display(seconds_str.into());
-                ui.set_colon_visible(colon_vis);
-            } else {
-                ui.set_minutes_tens_display("".into());
-                ui.set_minutes_ones_display("".into());
-                ui.set_minutes_is_single_digit(false);
-                ui.set_seconds_display("".into());
-                ui.set_colon_visible(false);
+                    ui.set_minutes_tens_display("".into());
+                    ui.set_minutes_ones_display("".into());
+                    ui.set_minutes_is_single_digit(false);
+                    ui.set_seconds_display("".into());
+                    ui.set_colon_visible(false);
+                }
+
+                if ui.get_timer_running() != state.running {
+                    ui.set_timer_running(state.running);
+                }
             }
-            
-            if ui.get_timer_running() != state.running {
-                 ui.set_timer_running(state.running);
-            }
-        }
-    });
+        },
+    );
 
     let state_copy = state.clone();
     ui.on_toggle_timer(move || {
@@ -248,8 +255,12 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_request_settings_sync(move || {
         if let Some(ui) = ui_handle.upgrade() {
             let state = state_copy.borrow();
-            ui.set_settings_duration(slint::SharedString::from((state.target_duration.as_secs() / 60).to_string()));
-            ui.set_settings_alert(slint::SharedString::from((state.alert_duration.as_secs() / 60).to_string()));
+            ui.set_settings_duration(slint::SharedString::from(
+                (state.target_duration.as_secs() / 60).to_string(),
+            ));
+            ui.set_settings_alert(slint::SharedString::from(
+                (state.alert_duration.as_secs() / 60).to_string(),
+            ));
         }
     });
 
@@ -278,15 +289,19 @@ fn main() -> Result<(), slint::PlatformError> {
                             slint::winit_030::winit::dpi::PhysicalPosition::new(0, 0)
                         }
                     };
-                    
+
                     let padding = 12;
                     let threshold = 40; // Increased threshold for corner snapping
-                    
+
                     let mut x = window_pos.x;
                     let mut y = window_pos.y;
-                    
-                    let at_right = (x + window_size.width as i32 + padding - screen_size.width as i32).abs() < threshold;
-                    let at_bottom = (y + window_size.height as i32 + padding - screen_size.height as i32).abs() < threshold;
+
+                    let at_right =
+                        (x + window_size.width as i32 + padding - screen_size.width as i32).abs()
+                            < threshold;
+                    let at_bottom =
+                        (y + window_size.height as i32 + padding - screen_size.height as i32).abs()
+                            < threshold;
                     let at_left = (x - padding).abs() < threshold;
                     let at_top = (y - padding).abs() < threshold;
 
@@ -303,9 +318,11 @@ fn main() -> Result<(), slint::PlatformError> {
                         x = padding;
                         y = padding;
                     }
-                    
+
                     if x != window_pos.x || y != window_pos.y {
-                        winit_window.set_outer_position(slint::winit_030::winit::dpi::PhysicalPosition::new(x, y));
+                        winit_window.set_outer_position(
+                            slint::winit_030::winit::dpi::PhysicalPosition::new(x, y),
+                        );
                     }
                 }
             });
@@ -329,12 +346,12 @@ fn main() -> Result<(), slint::PlatformError> {
                 3
             }
         };
-        
+
         let mut state = state_copy.borrow_mut();
         state.target_duration = Duration::from_secs(duration_mins * 60);
         state.alert_duration = Duration::from_secs(alert_mins * 60);
         state.reset();
-        
+
         if let Some(ui) = ui_handle.upgrade() {
             ui.set_minutes_tens_display(((duration_mins / 10).to_string()).into());
             ui.set_minutes_ones_display(((duration_mins % 10).to_string()).into());
