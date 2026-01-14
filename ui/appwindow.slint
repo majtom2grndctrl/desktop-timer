@@ -82,27 +82,30 @@ export component AppWindow inherits Window {
                         text: root.minutes-display;
                         font-size: 40px;
                         font-family: "Lato";
-                        color: rgba(240, 240, 240, 0.85);
+                        color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
                         horizontal-alignment: right;
                         vertical-alignment: center;
+                        animate color { duration: 300ms; easing: ease-in-out; }
                     }
                     Text {
                         text: ":";
-                        visible: root.colon-visible;
                         width: 13px;
                         font-size: 40px;
                         font-family: "Lato";
-                        color: rgba(240, 240, 240, 0.85);
+                        color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
+                        opacity: root.colon-visible ? 1.0 : 0.2;
                         horizontal-alignment: center;
                         vertical-alignment: center;
+                        animate color { duration: 300ms; easing: ease-in-out; }
                     }
                     Text {
                         text: root.seconds-display;
                         font-size: 40px;
                         font-family: "Lato";
-                        color: rgba(240, 240, 240, 0.85);
+                        color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
                         horizontal-alignment: left;
                         vertical-alignment: center;
+                        animate color { duration: 300ms; easing: ease-in-out; }
                     }
                 }
             }
