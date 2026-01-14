@@ -1,0 +1,11 @@
+export component TestWindow inherits Window {
+    width: 200px;
+    height: 100px;
+    TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.start-window-drag();
+            }
+        }
+    }
+}

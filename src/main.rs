@@ -1,3 +1,327 @@
-fn main() {
-    println!("Hello, world!");
+use log::{info, warn};
+use slint::ComponentHandle;
+use slint::winit_030::WinitWindowAccessor;
+use std::cell::RefCell;
+use std::io::Cursor;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+slint::include_modules!();
+
+struct TimerState {
+    target_duration: Duration,
+    alert_duration: Duration,
+    elapsed_accumulated: Duration,
+    start_time: Option<Instant>,
+    running: bool,
+    alerting: bool,
+    alert_start_time: Option<Instant>,
+    sink: Option<rodio::Sink>,
+    _stream: Option<rodio::OutputStream>,
+}
+
+impl TimerState {
+    fn new(minutes: u64) -> Self {
+        Self {
+            target_duration: Duration::from_secs(minutes * 60),
+            alert_duration: Duration::from_secs(3 * 60), // Default 3 minutes
+            elapsed_accumulated: Duration::ZERO,
+            start_time: None,
+            running: false,
+            alerting: false,
+            alert_start_time: None,
+            sink: None,
+            _stream: None,
+        }
+    }
+    
+    fn remaining(&self) -> Duration {
+        let elapsed_current = if self.running {
+            if let Some(start) = self.start_time {
+                start.elapsed()
+            } else {
+                Duration::ZERO
+            }
+        } else {
+            Duration::ZERO
+        };
+        
+        let total_elapsed = self.elapsed_accumulated + elapsed_current;
+        if total_elapsed >= self.target_duration {
+            Duration::ZERO
+        } else {
+            self.target_duration - total_elapsed
+        }
+    }
+
+    fn stop_alert(&mut self) {
+        self.alerting = false;
+        self.alert_start_time = None;
+        if let Some(sink) = self.sink.take() {
+            sink.stop();
+        }
+        self._stream = None;
+    }
+
+    fn toggle(&mut self) {
+        if self.alerting {
+            // Stop alerting
+            self.stop_alert();
+            return;
+        }
+
+        if self.running {
+            // Pause
+            if let Some(start) = self.start_time {
+                self.elapsed_accumulated += start.elapsed();
+            }
+            self.start_time = None;
+            self.running = false;
+        } else {
+            // Start
+            if self.remaining().is_zero() {
+                // Restart if finished
+                self.elapsed_accumulated = Duration::ZERO;
+            }
+            self.start_time = Some(Instant::now());
+            self.running = true;
+        }
+    }
+
+    fn reset(&mut self) {
+        self.running = false;
+        self.start_time = None;
+        self.elapsed_accumulated = Duration::ZERO;
+        self.stop_alert();
+    }
+}
+
+fn play_alert_sound(state: &mut TimerState) {
+    let stream = match rodio::OutputStreamBuilder::open_default_stream() {
+        Ok(output) => output,
+        Err(err) => {
+            warn!("audio output init failed: {:?}", err);
+            return;
+        }
+    };
+
+    let sink = rodio::Sink::connect_new(stream.mixer());
+
+    let sound_data = include_bytes!("../assets/sounds/825219__fenrir21__formula-1-radio.mp3");
+    let mut appended = 0;
+
+    for _ in 0..3 {
+        let cursor = Cursor::new(sound_data.as_ref());
+        match rodio::Decoder::try_from(cursor) {
+            Ok(source) => {
+                sink.append(source);
+                appended += 1;
+            }
+            Err(err) => {
+                warn!("audio decode failed: {:?}", err);
+            }
+        }
+    }
+
+    if appended == 0 {
+        warn!("no alert audio sources appended; skipping playback");
+        return;
+    }
+
+    state.sink = Some(sink);
+    state._stream = Some(stream);
+}
+
+fn main() -> Result<(), slint::PlatformError> {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    info!("desktop-timer starting");
+
+    let ui = AppWindow::new()?;
+
+    // --- Window Placement Logic ---
+    ui.window().with_winit_window(|winit_window| {
+        winit_window.set_window_level(slint::winit_030::winit::window::WindowLevel::AlwaysOnTop);
+        
+        let monitor = winit_window.primary_monitor().or_else(|| winit_window.current_monitor());
+        if let Some(monitor) = monitor {
+            let screen_size = monitor.size();
+            let window_size = winit_window.outer_size();
+            let padding = 12;
+            let x = screen_size.width as i32 - window_size.width as i32 - padding;
+            let y = screen_size.height as i32 - window_size.height as i32 - padding;
+            winit_window.set_outer_position(slint::winit_030::winit::dpi::PhysicalPosition::new(x, y));
+        } else {
+            warn!("no monitor detected; skipping initial window placement");
+        }
+    });
+
+    // --- Timer Logic ---
+    let state = Rc::new(RefCell::new(TimerState::new(10)));
+    let timer = slint::Timer::default();
+    
+    let ui_handle = ui.as_weak();
+    let state_copy = state.clone();
+
+    timer.start(slint::TimerMode::Repeated, Duration::from_secs(1), move || {
+        let mut state = state_copy.borrow_mut();
+        let remaining = state.remaining();
+        
+        if state.running && remaining.is_zero() {
+            // Time's up!
+            state.running = false;
+            state.start_time = None;
+            state.elapsed_accumulated = state.target_duration;
+            
+            // Trigger alert
+            state.alerting = true;
+            state.alert_start_time = Some(Instant::now());
+            
+            play_alert_sound(&mut state);
+        }
+
+        if let Some(ui) = ui_handle.upgrade() {
+            // Handle Alert Blink
+            let mut display_visible = true;
+            if state.alerting {
+                if let Some(start) = state.alert_start_time {
+                    let elapsed = start.elapsed();
+                    if elapsed > state.alert_duration {
+                        state.stop_alert();
+                    } else {
+                        // Blink 1s on, 1s off
+                        // First second: Visible (elapsed < 1). Second second: Hidden (elapsed < 2).
+                        // 0..1: Visible. 1..2: Hidden.
+                        if (elapsed.as_secs() % 2) == 1 {
+                             display_visible = false;
+                        }
+                    }
+                }
+            }
+
+            let total_seconds = remaining.as_secs();
+            let minutes = total_seconds / 60;
+            let seconds = total_seconds % 60;
+            let time_str = format!("{:02}:{:02}", minutes, seconds);
+            let time_shared_str = slint::SharedString::from(if display_visible { time_str } else { "".to_string() });
+            
+            if ui.get_time_display() != time_shared_str {
+                ui.set_time_display(time_shared_str);
+            }
+            
+            if ui.get_timer_running() != state.running {
+                 ui.set_timer_running(state.running);
+            }
+        }
+    });
+
+    let state_copy = state.clone();
+    ui.on_toggle_timer(move || {
+        state_copy.borrow_mut().toggle();
+    });
+
+    let state_copy = state.clone();
+    ui.on_reset_timer(move || {
+        state_copy.borrow_mut().reset();
+    });
+
+    let ui_handle = ui.as_weak();
+    let state_copy = state.clone();
+    ui.on_request_settings_sync(move || {
+        if let Some(ui) = ui_handle.upgrade() {
+            let state = state_copy.borrow();
+            ui.set_settings_duration(slint::SharedString::from((state.target_duration.as_secs() / 60).to_string()));
+            ui.set_settings_alert(slint::SharedString::from((state.alert_duration.as_secs() / 60).to_string()));
+        }
+    });
+
+    let ui_handle = ui.as_weak();
+    ui.on_request_drag(move || {
+        if let Some(ui) = ui_handle.upgrade() {
+            ui.window().with_winit_window(|winit_window| {
+                if let Err(err) = winit_window.drag_window() {
+                    warn!("drag_window failed: {:?}", err);
+                }
+            });
+        }
+    });
+
+    let ui_handle = ui.as_weak();
+    ui.on_drag_finished(move || {
+        if let Some(ui) = ui_handle.upgrade() {
+            ui.window().with_winit_window(|winit_window| {
+                if let Some(monitor) = winit_window.current_monitor() {
+                    let screen_size = monitor.size();
+                    let window_size = winit_window.outer_size();
+                    let window_pos = match winit_window.outer_position() {
+                        Ok(position) => position,
+                        Err(err) => {
+                            warn!("unable to read window position: {:?}", err);
+                            slint::winit_030::winit::dpi::PhysicalPosition::new(0, 0)
+                        }
+                    };
+                    
+                    let padding = 12;
+                    let threshold = 40; // Increased threshold for corner snapping
+                    
+                    let mut x = window_pos.x;
+                    let mut y = window_pos.y;
+                    
+                    let at_right = (x + window_size.width as i32 + padding - screen_size.width as i32).abs() < threshold;
+                    let at_bottom = (y + window_size.height as i32 + padding - screen_size.height as i32).abs() < threshold;
+                    let at_left = (x - padding).abs() < threshold;
+                    let at_top = (y - padding).abs() < threshold;
+
+                    if at_right && at_bottom {
+                        x = screen_size.width as i32 - window_size.width as i32 - padding;
+                        y = screen_size.height as i32 - window_size.height as i32 - padding;
+                    } else if at_left && at_bottom {
+                        x = padding;
+                        y = screen_size.height as i32 - window_size.height as i32 - padding;
+                    } else if at_right && at_top {
+                        x = screen_size.width as i32 - window_size.width as i32 - padding;
+                        y = padding;
+                    } else if at_left && at_top {
+                        x = padding;
+                        y = padding;
+                    }
+                    
+                    if x != window_pos.x || y != window_pos.y {
+                        winit_window.set_outer_position(slint::winit_030::winit::dpi::PhysicalPosition::new(x, y));
+                    }
+                }
+            });
+        }
+    });
+
+    let state_copy = state.clone();
+    let ui_handle = ui.as_weak();
+    ui.on_update_settings(move |duration_str, alert_str| {
+        let duration_mins: u64 = match duration_str.parse() {
+            Ok(value) => value,
+            Err(err) => {
+                warn!("invalid timer duration {:?}: {:?}", duration_str, err);
+                10
+            }
+        };
+        let alert_mins: u64 = match alert_str.parse() {
+            Ok(value) => value,
+            Err(err) => {
+                warn!("invalid alert duration {:?}: {:?}", alert_str, err);
+                3
+            }
+        };
+        
+        let mut state = state_copy.borrow_mut();
+        state.target_duration = Duration::from_secs(duration_mins * 60);
+        state.alert_duration = Duration::from_secs(alert_mins * 60);
+        state.reset();
+        
+        if let Some(ui) = ui_handle.upgrade() {
+            let time_str = format!("{:02}:00", duration_mins);
+            ui.set_time_display(slint::SharedString::from(time_str));
+            ui.set_timer_running(false);
+        }
+    });
+
+    ui.run()
 }

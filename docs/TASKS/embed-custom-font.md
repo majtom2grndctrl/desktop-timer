@@ -2,7 +2,7 @@
 
 ## Status
 
-⬜️ To do
+✅ Done
 
 ## Summary
 

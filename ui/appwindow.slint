@@ -1,0 +1,221 @@
+import { LineEdit } from "std-widgets.slint";
+import "../assets/fonts/Lato-Regular.ttf";
+import "../assets/fonts/Lato-Bold.ttf";
+import "../assets/fonts/Arimo-Regular.ttf";
+import "../assets/fonts/Arimo-Bold.ttf";
+
+export component AppWindow inherits Window {
+    in property <string> time-display: "10:00";
+    in property <bool> timer-running: false;
+    property <bool> show-controls: touch.has-hover;
+    
+    default-font-family: "Arimo";
+
+    // Settings state
+    property <bool> showing-settings: false;
+    in-out property <string> settings-duration: "10";
+    in-out property <string> settings-alert: "3";
+
+    callback toggle-timer();
+    callback reset-timer();
+    callback update-settings(string, string); // duration, alert
+    callback request-settings-sync();
+    callback request-drag();
+    callback drag-finished();
+
+    width: 200px;
+    height: 100px;
+    title: "Desktop Timer";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+
+    forward-focus: key-handler;
+    key-handler := FocusScope {
+        key-pressed(event) => {
+            if (event.text == "\u{001b}") { // Esc
+                if (root.showing-settings) {
+                    root.showing-settings = false;
+                    return accept;
+                }
+            }
+            return reject;
+        }
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: touch.has-hover ? rgba(0, 0, 0, 0.6) : rgba(0, 0, 0, 0.22);
+        border-radius: 12px;
+        border-width: touch.has-hover ? 1px : 0px;
+        border-color: white;
+        clip: true;
+
+        touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        visible: !root.showing-settings;
+        
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.request-drag();
+            }
+            if (event.kind == PointerEventKind.up) {
+                root.drag-finished();
+            }
+        }
+
+        // Main View
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            spacing: 10px;
+            
+            Text {
+                text: root.time-display;
+                font-size: 32px;
+                font-family: "Lato";
+                color: white;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            if root.show-controls : HorizontalLayout {
+                alignment: center;
+                spacing: 10px;
+                Rectangle {
+                    border-radius: 4px;
+                    background: white;
+                    width: 50px;
+                    height: 24px;
+                    TouchArea {
+                        clicked => { root.toggle-timer(); }
+                    }
+                    Text {
+                        text: root.timer-running ? "Pause" : "Start";
+                        color: black;
+                        font-size: 12px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+                Rectangle {
+                    border-radius: 4px;
+                    background: white;
+                    width: 50px;
+                    height: 24px;
+                    TouchArea {
+                        clicked => { root.reset-timer(); }
+                    }
+                    Text {
+                        text: "Reset";
+                        color: black;
+                        font-size: 12px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+                Rectangle {
+                    border-radius: 4px;
+                    background: white;
+                    width: 40px;
+                    height: 24px;
+                    TouchArea {
+                        clicked => {
+                            root.request-settings-sync();
+                            root.showing-settings = true;
+                        }
+                    }
+                    Text {
+                        text: "Set";
+                        color: black;
+                        font-size: 12px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+            }
+        }
+    }
+
+    // Settings Overlay
+    if root.showing-settings : Rectangle {
+        background: #222;
+        border-radius: 8px;
+        
+        // Block clicks from passing through
+        TouchArea {}
+        
+        VerticalLayout {
+            padding: 10px;
+            spacing: 5px;
+            alignment: center;
+            
+            HorizontalLayout {
+                spacing: 5px;
+                Text { text: "Timer (m):"; vertical-alignment: center; color: white; font-size: 12px; width: 60px; }
+                LineEdit {
+                    text <=> root.settings-duration;
+                    width: 40px;
+                    height: 24px;
+                }
+            }
+            HorizontalLayout {
+                spacing: 5px;
+                Text { text: "Alert (m):"; vertical-alignment: center; color: white; font-size: 12px; width: 60px; }
+                LineEdit {
+                    text <=> root.settings-alert;
+                    width: 40px;
+                    height: 24px;
+                }
+            }
+            
+            HorizontalLayout {
+                alignment: center;
+                spacing: 10px;
+                padding-top: 5px;
+                
+                Rectangle {
+                    border-radius: 4px;
+                    background: #444;
+                    width: 50px;
+                    height: 24px;
+                    TouchArea {
+                        clicked => {
+                            root.update-settings(root.settings-duration, root.settings-alert);
+                            root.showing-settings = false;
+                        }
+                    }
+                    Text {
+                        text: "Save";
+                        color: white;
+                        font-size: 12px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+                Rectangle {
+                    border-radius: 4px;
+                    background: #444;
+                    width: 50px;
+                    height: 24px;
+                    TouchArea {
+                        clicked => {
+                            root.showing-settings = false;
+                        }
+                    }
+                    Text {
+                        text: "Cancel";
+                        color: white;
+                        font-size: 12px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+            }
+        }
+    }
+    }
+}
