@@ -51,208 +51,213 @@ export component AppWindow inherits Window {
         background: touch.has-hover ? rgba(0, 0, 0, 0.6) : rgba(0, 0, 0, 0.22);
         border-radius: 12px;
         border-width: touch.has-hover ? 1px : 0px;
-        border-color: rgba(10, 10, 10, 1);
+        border-color: #2a2a2a;
         clip: true;
 
         touch := TouchArea {
-        width: 100%;
-        height: 100%;
-        visible: !root.showing-settings;
+            width: 100%;
+            height: 100%;
+            visible: !root.showing-settings;
 
-        pointer-event(event) => {
-            if (event.kind == PointerEventKind.down) {
-                root.request-drag();
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.request-drag();
+                }
+                if (event.kind == PointerEventKind.up) {
+                    root.drag-finished();
+                }
             }
-            if (event.kind == PointerEventKind.up) {
-                root.drag-finished();
-            }
-        }
 
-                // Time Display (Always centered)
-                VerticalLayout {
-                    width: 100%;
-                    height: 100%;
+            // Time Display (Always centered)
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                alignment: center;
+
+                HorizontalLayout {
                     alignment: center;
-                    
-                    HorizontalLayout {
-                        alignment: center;
-                        spacing: 0px;
-                        Text {
-                            text: root.minutes-display;
-                            font-size: 32px;
-                            font-family: "Lato";
-                            color: white;
-                            horizontal-alignment: right;
-                            vertical-alignment: center;
+                    spacing: 0px;
+                    Text {
+                        text: root.minutes-display;
+                        font-size: 32px;
+                        font-family: "Lato";
+                        color: white;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: ":";
+                        visible: root.colon-visible;
+                        font-size: 32px;
+                        font-family: "Lato";
+                        color: white;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.seconds-display;
+                        font-size: 32px;
+                        font-family: "Lato";
+                        color: white;
+                        horizontal-alignment: left;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Controls Overlay (Absolutely positioned at bottom)
+            Rectangle {
+                background: #2a2a2a;
+                border-radius: 16px;
+                border-width: 1px;
+                border-color: #444;
+                            drop-shadow-color: rgba(0, 0, 0, 1.0);
+                            drop-shadow-blur: 24px;
+                            clip: true;
+                height: 34px;
+                width: 162px;
+
+                // Positioning logic
+                x: (parent.width - self.width) / 2;
+                y: root.show-controls ? parent.height - self.height - 12px : parent.height;
+                opacity: root.show-controls ? 1 : 0;
+                visible: self.opacity > 0;
+
+                animate opacity { duration: 300ms; easing: ease-in-out; }
+                animate y { duration: 300ms; easing: ease-in-out; }
+
+                HorizontalLayout {
+                    spacing: 0px;
+
+                    Rectangle {
+                        background: touch-pause.has-hover ? #323232 : #222;
+                        width: 55px;
+                        touch-pause := TouchArea {
+                            clicked => { root.toggle-timer(); }
                         }
                         Text {
-                            text: ":";
-                            visible: root.colon-visible;
-                            font-size: 32px;
-                            font-family: "Lato";
-                            color: white;
+                            text: root.timer-running ? "Pause" : "Start";
+                            color: #eee;
+                            font-size: 11px;
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
+                    }
+                    // Divider
+                    Rectangle { width: 1px; background: #333; }
+                    Rectangle {
+                        background: touch-reset.has-hover ? #323232 : #222;
+                        width: 52px;
+                        touch-reset := TouchArea {
+                            clicked => { root.reset-timer(); }
+                        }
                         Text {
-                            text: root.seconds-display;
-                            font-size: 32px;
-                            font-family: "Lato";
-                            color: white;
-                            horizontal-alignment: left;
+                            text: "Reset";
+                            color: #eee;
+                            font-size: 11px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    // Divider
+                    Rectangle { width: 1px; background: #333; }
+                    Rectangle {
+                        background: touch-set.has-hover ? #323232 : #222;
+                        width: 52px;
+                        touch-set := TouchArea {
+                            clicked => {
+                                root.request-settings-sync();
+                                root.showing-settings = true;
+                            }
+                        }
+                        Text {
+                            text: "Set";
+                            color: #eee;
+                            font-size: 11px;
+                            horizontal-alignment: center;
                             vertical-alignment: center;
                         }
                     }
                 }
-        
-                        // Controls Overlay (Absolutely positioned at bottom)
-                        Rectangle {
-                            background: rgba(0, 0, 0, 0.5);
-                            border-radius: 8px;
-                            height: 32px;
-                            width: 170px;
-                            y: root.show-controls ? parent.height - self.height - 8px : parent.height - self.height + 10px;
-                            x: (parent.width - self.width) / 2;
-                            opacity: root.show-controls ? 1 : 0;
-                            visible: self.opacity > 0;
-                
-                                        animate opacity { duration: 300ms; easing: ease-in-out; }
-                                        animate y { duration: 300ms; easing: ease-in-out; }                
-                            HorizontalLayout {                        alignment: center;
-                        spacing: 8px;
-                        padding-top: 4px;
-                        padding-bottom: 4px;
-        
-                        Rectangle {
-                            border-radius: 4px;
-                            background: white;
-                            width: 50px;
-                            height: 24px;
-                            TouchArea {
-                                clicked => { root.toggle-timer(); }
-                            }
-                            Text {
-                                text: root.timer-running ? "Pause" : "Start";
-                                color: black;
-                                font-size: 12px;
-                                x: (parent.width - self.width) / 2;
-                                y: (parent.height - self.height) / 2;
-                            }
-                        }
-                        Rectangle {
-                            border-radius: 4px;
-                            background: white;
-                            width: 50px;
-                            height: 24px;
-                            TouchArea {
-                                clicked => { root.reset-timer(); }
-                            }
-                            Text {
-                                text: "Reset";
-                                color: black;
-                                font-size: 12px;
-                                x: (parent.width - self.width) / 2;
-                                y: (parent.height - self.height) / 2;
-                            }
-                        }
-                        Rectangle {
-                            border-radius: 4px;
-                            background: white;
-                            width: 40px;
-                            height: 24px;
-                            TouchArea {
-                                clicked => {
-                                    root.request-settings-sync();
-                                    root.showing-settings = true;
-                                }
-                            }
-                            Text {
-                                text: "Set";
-                                color: black;
-                                font-size: 12px;
-                                x: (parent.width - self.width) / 2;
-                                y: (parent.height - self.height) / 2;
-                            }
-                        }
-                    }
-                }
             }
-    // Settings Overlay
-    if root.showing-settings : Rectangle {
-        background: #222;
-        border-radius: 8px;
+        }
 
-        // Block clicks from passing through
-        TouchArea {}
+        // Settings Overlay
+        if root.showing-settings : Rectangle {
+            background: #222;
+            border-radius: 8px;
 
-        VerticalLayout {
-            padding: 10px;
-            spacing: 5px;
-            alignment: center;
+            // Block clicks from passing through
+            TouchArea {}
 
-            HorizontalLayout {
+            VerticalLayout {
+                padding: 10px;
                 spacing: 5px;
-                Text { text: "Timer (m):"; vertical-alignment: center; color: white; font-size: 12px; width: 60px; }
-                LineEdit {
-                    text <=> root.settings-duration;
-                    width: 40px;
-                    height: 24px;
-                }
-            }
-            HorizontalLayout {
-                spacing: 5px;
-                Text { text: "Alert (m):"; vertical-alignment: center; color: white; font-size: 12px; width: 60px; }
-                LineEdit {
-                    text <=> root.settings-alert;
-                    width: 40px;
-                    height: 24px;
-                }
-            }
-
-            HorizontalLayout {
                 alignment: center;
-                spacing: 10px;
-                padding-top: 5px;
 
-                Rectangle {
-                    border-radius: 4px;
-                    background: #444;
-                    width: 50px;
-                    height: 24px;
-                    TouchArea {
-                        clicked => {
-                            root.update-settings(root.settings-duration, root.settings-alert);
-                            root.showing-settings = false;
-                        }
-                    }
-                    Text {
-                        text: "Save";
-                        color: white;
-                        font-size: 12px;
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
+                HorizontalLayout {
+                    spacing: 5px;
+                    Text { text: "Timer (m):"; vertical-alignment: center; color: white; font-size: 12px; width: 60px; }
+                    LineEdit {
+                        text <=> root.settings-duration;
+                        width: 40px;
+                        height: 24px;
                     }
                 }
-                Rectangle {
-                    border-radius: 4px;
-                    background: #444;
-                    width: 50px;
-                    height: 24px;
-                    TouchArea {
-                        clicked => {
-                            root.showing-settings = false;
+                HorizontalLayout {
+                    spacing: 5px;
+                    Text { text: "Alert (m):"; vertical-alignment: center; color: white; font-size: 12px; width: 60px; }
+                    LineEdit {
+                        text <=> root.settings-alert;
+                        width: 40px;
+                        height: 24px;
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    padding-top: 5px;
+
+                    Rectangle {
+                        border-radius: 4px;
+                        background: #444;
+                        width: 50px;
+                        height: 24px;
+                        TouchArea {
+                            clicked => {
+                                root.update-settings(root.settings-duration, root.settings-alert);
+                                root.showing-settings = false;
+                            }
+                        }
+                        Text {
+                            text: "Save";
+                            color: white;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
                         }
                     }
-                    Text {
-                        text: "Cancel";
-                        color: white;
-                        font-size: 12px;
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
+                    Rectangle {
+                        border-radius: 4px;
+                        background: #444;
+                        width: 50px;
+                        height: 24px;
+                        TouchArea {
+                            clicked => {
+                                root.showing-settings = false;
+                            }
+                        }
+                        Text {
+                            text: "Cancel";
+                            color: white;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
                     }
                 }
             }
         }
-    }
     }
 }
