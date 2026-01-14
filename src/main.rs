@@ -202,11 +202,11 @@ fn main() -> Result<(), slint::PlatformError> {
             let seconds = total_seconds % 60;
             
             if display_visible {
-                let minutes_str = format!("{:02}", minutes);
+                let minutes_str = format!("{}", minutes);
                 let seconds_str = format!("{:02}", seconds);
                 let colon_vis = if state.running && !state.alerting {
-                    // Flash every 500ms
-                    (total_millis / 500) % 2 == 0
+                    // Flash every 750ms
+                    (total_millis / 750) % 2 == 0
                 } else {
                     true
                 };
@@ -329,7 +329,7 @@ fn main() -> Result<(), slint::PlatformError> {
         state.reset();
         
         if let Some(ui) = ui_handle.upgrade() {
-            ui.set_minutes_display(format!("{:02}", duration_mins).into());
+            ui.set_minutes_display(format!("{}", duration_mins).into());
             ui.set_seconds_display("00".into());
             ui.set_colon_visible(true);
             ui.set_timer_running(false);
