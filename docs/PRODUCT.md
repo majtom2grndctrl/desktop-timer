@@ -10,8 +10,8 @@ Create a sense of deadline pressure by running a visible countdown timer that is
 - **Low distraction:** The background is low-opacity until hovered.
 - **No chrome:** Borderless window with no title bar.
 - **Fast interaction:** Hover reveals controls (or increases opacity); interaction should be possible without digging through menus.
-- **Default placement:** Bottom-right corner by default; 12px padding from edges; primary display only (for now).
-- **Drag + snap:** Window is draggable; snaps/anchors when dragged within 24px of a corner.
+- **Default placement:** Bottom-right corner by default; 12px padding from edges; primary (or current) display.
+- **Drag + snap:** Window is draggable; snaps/anchors when dragged near a corner (current snap threshold: 40px).
 
 ## Functional requirements (MVP)
 
@@ -20,12 +20,12 @@ Create a sense of deadline pressure by running a visible countdown timer that is
 - Start / pause / reset
 - Display remaining time prominently
 - Default timer duration on first launch: 10 minutes
-- “Set timer” UI:
-  - Inputs are not shown while the clock is running/visible in the normal state.
-  - A “Set time” button opens an overlay to edit timer minutes + alert duration minutes.
+- “Settings” UI:
+  - Normal clock state shows only the time; controls appear on hover.
+  - A settings button (gear icon) opens an overlay to edit timer minutes + alert minutes.
   - In the overlay:
-    - A primary CTA button labeled “Set time” applies changes and closes the overlay.
-    - `Esc` cancels changes and closes the overlay.
+    - “Save” applies changes (and resets the timer) and closes the overlay.
+    - “Cancel” and `Esc` close the overlay without applying changes.
 - At `0:00`:
   - Stop (do not count into overtime)
   - Blink the time display (1s on, 1s off) for a configurable duration (default: 3 minutes)
@@ -46,5 +46,5 @@ Create a sense of deadline pressure by running a visible countdown timer that is
 ## Acceptance criteria (MVP)
 
 - Duration can be entered as minutes in a text input and starts counting down when started.
-- Display updates at most once per second while running (no sub-second countdown display).
+- Numeric `mm:ss` updates at most once per second while running (sub-second UI effects like colon blink may update more frequently).
 - When the timer reaches `0:00`, the countdown stops, the time display blinks (1s on / 1s off) for the configured duration (default 3 minutes), and the alert sound plays exactly 3 times.

@@ -1,27 +1,35 @@
 # Tasks
 
-Legend:
+This directory is the project’s lightweight task tracker.
+
+## How it works
+
+- Each task gets a single Markdown page (1 task = 1 file).
+- The task page captures context + acceptance criteria so work stays unambiguous.
+- This `index.md` lists the active tasks only.
+
+## Status legend
 
 - ⬜️ To do
 - 🟡 In progress
 - ✅ Done
 
-## Task list
+## Adding a new task
 
-- ✅ [Lock MVP](./lock-mvp.md)
-- ✅ [Initial documentation](./initial-documentation.md)
-- ✅ [Slint app bootstrap](./slint-app-bootstrap.md)
-- ✅ [Borderless window (no title bar)](./borderless-window.md)
-- ✅ [Corner placement](./corner-placement.md)
-- ✅ [Hover opacity behavior](./hover-opacity.md)
-- ✅ [Always-on-top window](./always-on-top.md)
-- ✅ [Timer core + 1 Hz updates](./timer-core-1hz.md)
-- ✅ [Set timer overlay UI](./set-timer-overlay-ui.md)
-- ✅ [Audio alert playback](./audio-alert-playback.md)
-- ✅ [Embed custom font](./embed-custom-font.md)
-- ✅ [Refine resource usage](./refine-resource-usage.md)
-- ✅ [Visual polish and UX refinements](./visual-polish-and-ux.md)
-- ✅ [Native macOS always-on-top](./native-macos-always-on-top.md)
-- ✅ [Refine corner snapping](./refine-corner-snapping.md)
-- ✅ [Interrupt audio on reset](./interrupt-audio-on-reset.md)
-- ✅ [Sync settings state](./sync-settings-state.md)
+1. Create a new file under `docs/TASKS/` named like `short-slug.md`.
+2. Use this template:
+   - Title
+   - Status (⬜️/🟡/✅)
+   - Summary
+   - Context (optional)
+   - Deliverables
+   - Acceptance criteria
+3. Add a link to it under **Active tasks** below.
+
+## Active tasks
+
+No active tasks.
+
+## Completed tasks (archive)
+
+Completed task pages are moved under `docs/TASKS/archive/` to keep the active tracker clean.

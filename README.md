@@ -11,7 +11,7 @@ Target platform: **macOS on an Intel MacBook Pro**.
 - Low-opacity background by default; becomes more opaque on hover
 - Stays elevated over other apps when possible (“always on top”)
 - Lightweight resource usage
-  - Redraw as infrequently as possible (ideally once per second while running)
+  - Keep numeric time updates to ~1 Hz (keep sub-second UI effects minimal)
   - Keep memory usage low
 
 ## Tech choices
@@ -28,7 +28,7 @@ More detailed notes:
 
 ## Current status
 
-This repo is freshly bootstrapped with `cargo new`. The UI and timer logic are not implemented yet.
+MVP is implemented: a small, borderless, always-on-top corner timer with hover controls, a settings overlay, and an audio + blink alert at `0:00`.
 
 ## Development
 
@@ -42,10 +42,10 @@ This repo is freshly bootstrapped with `cargo new`. The UI and timer logic are n
 - Debug: `cargo run`
 - Release: `cargo run --release`
 
-## Project structure (planned)
+## Project structure
 
-- `src/`: Rust application code
-- `ui/`: Slint `.slint` files
+- `src/`: Rust application code (timer logic + winit window hooks)
+- `ui/`: Slint `.slint` files (compiled by `build.rs`)
 - `assets/`: bundled assets (e.g., fonts)
   - `assets/fonts/`: font files to embed
   - `assets/sounds/`: sound assets (with licensing notes)

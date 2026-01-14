@@ -4,11 +4,13 @@
 
 Slint is a retained-mode UI, which helps keep rendering efficient as long as we avoid driving animations or frequent property updates.
 
-Planned approach:
+Current approach:
 
 - Define UI in `.slint` files under `ui/`.
-- Keep UI state minimal: remaining time, running/paused state, and hover state.
-- Update displayed time **at most once per second** while the timer is running, and avoid intermediate updates.
+- Keep UI state minimal: `mm:ss` display strings, running/paused state, and a small amount of settings UI state.
+- Timer logic is driven by a single `slint::Timer` tick:
+  - Numeric `mm:ss` changes at most once per second.
+  - A small amount of extra UI motion (e.g., colon blink and hover transitions) may update more frequently.
 
 ## Window behavior (macOS)
 
@@ -21,13 +23,13 @@ Desired window characteristics:
 
 Implementation notes:
 
-- Prefer toggling between two discrete opacity values (no fade animation) to avoid extra redraws.
-- Handle window placement on startup and persist placement later (nice-to-have).
-- Default placement is bottom-right on the primary display, with 12px padding from screen edges.
-- The window should be draggable and snap/anchor into corners when dragged within 24px of a corner.
-- For borderless + always-on-top on macOS, plan to use Slint’s winit backend and access the underlying `winit::window::Window` via `slint::winit_030::WinitWindowAccessor` (requires enabling Slint’s `unstable-winit-030` feature):
-  - Borderless: `winit::window::Window::set_decorations(false)`
-  - Always-on-top (best-effort): `winit::window::Window::set_window_level(winit::window::WindowLevel::AlwaysOnTop)`
+- Borderless is handled in Slint via `no-frame: true`.
+- Always-on-top is set in Slint (`always-on-top: true`) and reinforced on macOS via winit (`WindowLevel::AlwaysOnTop`) using `slint::winit_030::WinitWindowAccessor`.
+- Default placement is bottom-right on the primary (or current) monitor, with 12px padding from screen edges.
+- Dragging uses `winit_window.drag_window()` when the user clicks/drags the window.
+- Corner snapping runs when the drag finishes:
+  - Snap threshold: 40px from the relevant edges.
+  - Snaps to any of the four corners on the current monitor.
 
 Notes:
 
@@ -37,17 +39,22 @@ Notes:
 ## Timer logic
 
 - Use a monotonic time source (`std::time::Instant`) to avoid issues with system clock changes.
-- Derive “remaining seconds” from a start time + duration and only push UI updates when the displayed value changes.
+- Derive “remaining time” from a start time + duration.
 - Be robust to sleep/wake: on wake, recompute remaining time from `Instant` rather than counting ticks.
 - At `0:00`, stop the countdown and trigger a bounded alert sequence:
   - blink the time display (1s on / 1s off) for a configurable duration (default 3 minutes)
   - play a provided sound 3 times
 
+Alert interaction:
+
+- While alerting, the first press of start/pause stops the alert (including audio) instead of immediately starting a new countdown.
+- Reset always stops alerting and returns the timer to the configured duration.
+
 ## Performance targets
 
 - No continuous rendering loops.
 - Repaint only on:
-  - a 1 Hz tick while running (and only if the displayed text changes),
+  - the UI timer tick (currently 250ms), but with the intent that numeric time changes at most once per second,
   - user input (hover/click),
   - window moves/resizes (rare).
   - a short, bounded “time’s up” flash sequence.
@@ -56,11 +63,11 @@ Notes:
 
 Goal: ship a single self-contained app that includes the chosen font file.
 
-Planned approach:
+Current approach:
 
 - Put the font file under `assets/fonts/` (e.g., `assets/fonts/MyFont.ttf`).
-- Embed it in the binary (e.g., via Rust compile-time inclusion).
-- Register the embedded font with Slint at startup and set the UI font-family to use it.
+- Import fonts from `.slint` so they are bundled at build time.
+- Set the UI `default-font-family` and/or per-element `font-family` as needed.
 
 Notes:
 
@@ -70,6 +77,5 @@ Notes:
 
 - Sound asset: `assets/sounds/825219__fenrir21__formula-1-radio.mp3`
 - Track asset licensing notes in `assets/sounds/licenses.md`.
-- Use an audio playback library that can decode MP3 on macOS and play the alert sound 3 times.
-- Keep playback lightweight: avoid spinning a high-frequency loop; drive playback from the same bounded “time’s up” sequence.
-- Design audio playback with an optional “gap after playback completes” parameter between repeats (default: 0; not necessarily user-configurable in MVP).
+- Audio is implemented with `rodio` + `minimp3` and plays the MP3 3 times back-to-back.
+- Playback uses a `rodio::Sink` stored on the timer state so reset/stop can interrupt audio immediately.
