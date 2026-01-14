@@ -17,10 +17,10 @@ Use these as shorthand references for taste/feel (not for cloning UI):
 
 These should be treated as defaults and tuned after seeing the app on-screen.
 
-- **Window corner radius:** 24 px
+- **Window corner radius:** 32 px
 - **Padding:** 10 px (settings overlay)
-- **Background (idle):** `rgba(0,0,0,0.60)`
-- **Background (hover):** `rgba(0,0,0,0.80)`
+- **Background (idle):** `rgba(0,0,0,0.80)`
+- **Background (hover):** `rgba(0,0,0,0.90)`
 - **Transitions:** 300ms ease-in-out for hover color/opacity changes
 - **Border (hover):** 1 px `#2a2a2a`
 - **Controls pill:** background `#2a2a2a`, border `#444`, ~0.8 opacity
@@ -40,7 +40,7 @@ These should be treated as defaults and tuned after seeing the app on-screen.
 
 - Prefer a font with **stable numerals** (monospaced digits / tabular figures) so the timer doesn’t “wiggle” as it changes.
 - Sizes (starting point):
-  - Primary time: ~40 px
+  - Primary time: ~60 px
   - Secondary label/buttons: 12–14 px
 - Current fonts:
   - Default UI: Arimo

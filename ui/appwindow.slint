@@ -12,8 +12,26 @@ export component AppWindow inherits Window {
     in property <bool> timer-running: false;
     property <bool> show-controls: touch.has-hover;
 
+    // Design Tokens
     out property <length> spacing-scale-base: 8px;
     out property <length> timer-font-size: spacing-scale-base * 7.5;
+    out property <length> window-border-radius: spacing-scale-base * 4;
+    out property <length> control-pill-radius: 16px;
+    out property <length> settings-radius: 8px;
+    out property <length> icon-size: 16px;
+    out property <length> small-font-size: 12px;
+
+    out property <color> bg-idle: rgba(0, 0, 0, 0.80);
+    out property <color> bg-hover: rgba(0, 0, 0, 0.90);
+    out property <color> text-idle: rgba(240, 240, 240, 0.85);
+    out property <color> text-hover: #FFFFFF;
+    out property <color> border-hover-color: #2a2a2a;
+    out property <color> control-pill-bg: #2a2a2a;
+    out property <color> control-pill-border: #444444;
+    out property <color> control-button-idle: #222222;
+    out property <color> control-button-hover: #323232;
+    out property <color> divider-color: #333333;
+    out property <color> icon-colorize: #eeeeee;
 
     default-font-family: "Arimo";
 
@@ -52,11 +70,11 @@ export component AppWindow inherits Window {
     Rectangle {
         width: 100%;
         height: 100%;
-        background: touch.has-hover ? rgba(0, 0, 0, 0.9) : rgba(0, 0, 0, 0.8);
+        background: touch.has-hover ? root.bg-hover : root.bg-idle;
         animate background { duration: 300ms; easing: ease-in-out; }
-        border-radius: spacing-scale-base * 4;
+        border-radius: root.window-border-radius;
         border-width: touch.has-hover ? 1px : 0px;
-        border-color: #2a2a2a;
+        border-color: root.border-hover-color;
         clip: true;
 
         touch := TouchArea {
@@ -94,7 +112,7 @@ export component AppWindow inherits Window {
                                 font-size: root.timer-font-size;
                                 font-family: "Mona Sans";
                                 font-weight: 300;
-                                color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
+                                color: touch.has-hover ? root.text-hover : root.text-idle;
                                 opacity: root.minutes-is-single-digit ? 0.2 : 1.0;
                                 vertical-alignment: center;
                                 horizontal-alignment: right;
@@ -105,7 +123,7 @@ export component AppWindow inherits Window {
                                 font-size: root.timer-font-size;
                                 font-family: "Mona Sans";
                                 font-weight: 300;
-                                color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
+                                color: touch.has-hover ? root.text-hover : root.text-idle;
                                 vertical-alignment: center;
                                 horizontal-alignment: right;
                                 animate color { duration: 300ms; easing: ease-in-out; }
@@ -116,7 +134,7 @@ export component AppWindow inherits Window {
                             font-size: root.timer-font-size;
                             font-family: "Mona Sans";
                             font-weight: 300;
-                            color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
+                            color: touch.has-hover ? root.text-hover : root.text-idle;
                             opacity: root.colon-visible ? 1.0 : 0.2;
                             horizontal-alignment: center;
                             vertical-alignment: center;
@@ -127,7 +145,7 @@ export component AppWindow inherits Window {
                             font-size: root.timer-font-size;
                             font-family: "Mona Sans";
                             font-weight: 300;
-                            color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
+                            color: touch.has-hover ? root.text-hover : root.text-idle;
                             horizontal-alignment: left;
                             vertical-alignment: center;
                             width: root.timer-font-size * 1.2;
@@ -140,10 +158,10 @@ export component AppWindow inherits Window {
 
             // Controls Overlay (Absolutely positioned at bottom)
             Rectangle {
-                background: #2a2a2a;
-                border-radius: 16px;
+                background: root.control-pill-bg;
+                border-radius: root.control-pill-radius;
                 border-width: 1px;
-                border-color: #444;
+                border-color: root.control-pill-border;
                 drop-shadow-color: rgba(0, 0, 0, 1.0);
                 drop-shadow-blur: 24px;
                 clip: true;
@@ -163,7 +181,7 @@ export component AppWindow inherits Window {
                     spacing: 0px;
 
                     Rectangle {
-                        background: touch-pause.has-hover ? #323232 : #222;
+                        background: touch-pause.has-hover ? root.control-button-hover : root.control-button-idle;
                         width: 40px;
                         touch-pause := TouchArea {
                             clicked => { root.toggle-timer(); }
@@ -172,15 +190,15 @@ export component AppWindow inherits Window {
                         }
                         Image {
                             source: root.timer-running ? @image-url("../assets/icons/pause.svg") : @image-url("../assets/icons/play.svg");
-                            width: 16px;
-                            height: 16px;
-                            colorize: #eee;
+                            width: root.icon-size;
+                            height: root.icon-size;
+                            colorize: root.icon-colorize;
                         }
                     }
                     // Divider
-                    Rectangle { width: 1px; background: #333; }
+                    Rectangle { width: 1px; background: root.divider-color; }
                     Rectangle {
-                        background: touch-reset.has-hover ? #323232 : #222;
+                        background: touch-reset.has-hover ? root.control-button-hover : root.control-button-idle;
                         width: 40px;
                         touch-reset := TouchArea {
                             clicked => { root.reset-timer(); }
@@ -189,15 +207,15 @@ export component AppWindow inherits Window {
                         }
                         Image {
                             source: @image-url("../assets/icons/refresh.svg");
-                            width: 16px;
-                            height: 16px;
-                            colorize: #eee;
+                            width: root.icon-size;
+                            height: root.icon-size;
+                            colorize: root.icon-colorize;
                         }
                     }
                     // Divider
-                    Rectangle { width: 1px; background: #333; }
+                    Rectangle { width: 1px; background: root.divider-color; }
                     Rectangle {
-                        background: touch-set.has-hover ? #323232 : #222;
+                        background: touch-set.has-hover ? root.control-button-hover : root.control-button-idle;
                         width: 40px;
                         touch-set := TouchArea {
                             clicked => {
@@ -209,9 +227,9 @@ export component AppWindow inherits Window {
                         }
                         Image {
                             source: @image-url("../assets/icons/gear.svg");
-                            width: 16px;
-                            height: 16px;
-                            colorize: #eee;
+                            width: root.icon-size;
+                            height: root.icon-size;
+                            colorize: root.icon-colorize;
                         }
                     }
                 }
@@ -220,8 +238,8 @@ export component AppWindow inherits Window {
 
         // Settings Overlay
         if root.showing-settings : Rectangle {
-            background: #222;
-            border-radius: 8px;
+            background: root.control-button-idle;
+            border-radius: root.settings-radius;
 
             // Block clicks from passing through
             TouchArea {}
@@ -233,7 +251,7 @@ export component AppWindow inherits Window {
 
                 HorizontalLayout {
                     spacing: 5px;
-                    Text { text: "Timer (m):"; vertical-alignment: center; color: white; font-size: 12px; width: 60px; }
+                    Text { text: "Timer (m):"; vertical-alignment: center; color: root.text-hover; font-size: root.small-font-size; width: 60px; }
                     LineEdit {
                         text <=> root.settings-duration;
                         width: 40px;
@@ -242,7 +260,7 @@ export component AppWindow inherits Window {
                 }
                 HorizontalLayout {
                     spacing: 5px;
-                    Text { text: "Alert (m):"; vertical-alignment: center; color: white; font-size: 12px; width: 60px; }
+                    Text { text: "Alert (m):"; vertical-alignment: center; color: root.text-hover; font-size: root.small-font-size; width: 60px; }
                     LineEdit {
                         text <=> root.settings-alert;
                         width: 40px;
@@ -257,7 +275,7 @@ export component AppWindow inherits Window {
 
                     Rectangle {
                         border-radius: 4px;
-                        background: #444;
+                        background: root.control-pill-border;
                         width: 50px;
                         height: 24px;
                         TouchArea {
@@ -268,15 +286,15 @@ export component AppWindow inherits Window {
                         }
                         Text {
                             text: "Save";
-                            color: white;
-                            font-size: 12px;
+                            color: root.text-hover;
+                            font-size: root.small-font-size;
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
                     }
                     Rectangle {
                         border-radius: 4px;
-                        background: #444;
+                        background: root.control-pill-border;
                         width: 50px;
                         height: 24px;
                         TouchArea {
@@ -286,8 +304,8 @@ export component AppWindow inherits Window {
                         }
                         Text {
                             text: "Cancel";
-                            color: white;
-                            font-size: 12px;
+                            color: root.text-hover;
+                            font-size: root.small-font-size;
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
