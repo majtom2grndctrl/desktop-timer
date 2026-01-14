@@ -82,7 +82,7 @@ export component AppWindow inherits Window {
                         text: root.minutes-display;
                         font-size: 40px;
                         font-family: "Lato";
-                        color: white;
+                        color: rgba(240, 240, 240, 0.85);
                         horizontal-alignment: right;
                         vertical-alignment: center;
                     }
@@ -92,7 +92,7 @@ export component AppWindow inherits Window {
                         width: 13px;
                         font-size: 40px;
                         font-family: "Lato";
-                        color: white;
+                        color: rgba(240, 240, 240, 0.85);
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -100,7 +100,7 @@ export component AppWindow inherits Window {
                         text: root.seconds-display;
                         font-size: 40px;
                         font-family: "Lato";
-                        color: white;
+                        color: rgba(240, 240, 240, 0.85);
                         horizontal-alignment: left;
                         vertical-alignment: center;
                     }
@@ -117,12 +117,12 @@ export component AppWindow inherits Window {
                 drop-shadow-blur: 24px;
                 clip: true;
                 height: 34px;
-                width: 162px;
+                width: 122px;
 
                 // Positioning logic
                 x: (parent.width - self.width) / 2;
                 y: root.show-controls ? parent.height - self.height - 12px : parent.height;
-                opacity: root.show-controls ? 1 : 0;
+                opacity: root.show-controls ? 0.8 : 0;
                 visible: self.opacity > 0;
 
                 animate opacity { duration: 300ms; easing: ease-in-out; }
@@ -133,51 +133,54 @@ export component AppWindow inherits Window {
 
                     Rectangle {
                         background: touch-pause.has-hover ? #323232 : #222;
-                        width: 55px;
+                        width: 40px;
                         touch-pause := TouchArea {
                             clicked => { root.toggle-timer(); }
+                            accessible-role: button;
+                            accessible-label: root.timer-running ? "Pause" : "Start";
                         }
-                        Text {
-                            text: root.timer-running ? "Pause" : "Start";
-                            color: #eee;
-                            font-size: 11px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        Image {
+                            source: root.timer-running ? @image-url("../assets/icons/pause.svg") : @image-url("../assets/icons/play.svg");
+                            width: 16px;
+                            height: 16px;
+                            colorize: #eee;
                         }
                     }
                     // Divider
                     Rectangle { width: 1px; background: #333; }
                     Rectangle {
                         background: touch-reset.has-hover ? #323232 : #222;
-                        width: 52px;
+                        width: 40px;
                         touch-reset := TouchArea {
                             clicked => { root.reset-timer(); }
+                            accessible-role: button;
+                            accessible-label: "Reset timer";
                         }
-                        Text {
-                            text: "Reset";
-                            color: #eee;
-                            font-size: 11px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        Image {
+                            source: @image-url("../assets/icons/refresh.svg");
+                            width: 16px;
+                            height: 16px;
+                            colorize: #eee;
                         }
                     }
                     // Divider
                     Rectangle { width: 1px; background: #333; }
                     Rectangle {
                         background: touch-set.has-hover ? #323232 : #222;
-                        width: 52px;
+                        width: 40px;
                         touch-set := TouchArea {
                             clicked => {
                                 root.request-settings-sync();
                                 root.showing-settings = true;
                             }
+                            accessible-role: button;
+                            accessible-label: "Open settings";
                         }
-                        Text {
-                            text: "Set";
-                            color: #eee;
-                            font-size: 11px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        Image {
+                            source: @image-url("../assets/icons/gear.svg");
+                            width: 16px;
+                            height: 16px;
+                            colorize: #eee;
                         }
                     }
                 }
