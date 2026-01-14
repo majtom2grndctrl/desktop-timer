@@ -5,7 +5,9 @@ import "../assets/fonts/Arimo-Regular.ttf";
 import "../assets/fonts/Arimo-Bold.ttf";
 
 export component AppWindow inherits Window {
-    in property <string> time-display: "10:00";
+    in property <string> minutes-display: "10";
+    in property <string> seconds-display: "00";
+    in property <bool> colon-visible: true;
     in property <bool> timer-running: false;
     property <bool> show-controls: touch.has-hover;
     
@@ -73,13 +75,34 @@ export component AppWindow inherits Window {
             alignment: center;
             spacing: 10px;
             
-            Text {
-                text: root.time-display;
-                font-size: 32px;
-                font-family: "Lato";
-                color: white;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                spacing: 0px;
+                Text {
+                    text: root.minutes-display;
+                    font-size: 32px;
+                    font-family: "Lato";
+                    color: white;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: ":";
+                    visible: root.colon-visible;
+                    font-size: 32px;
+                    font-family: "Lato";
+                    color: white;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.seconds-display;
+                    font-size: 32px;
+                    font-family: "Lato";
+                    color: white;
+                    horizontal-alignment: left;
+                    vertical-alignment: center;
+                }
             }
 
             if root.show-controls : HorizontalLayout {

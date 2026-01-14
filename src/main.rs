@@ -162,7 +162,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let ui_handle = ui.as_weak();
     let state_copy = state.clone();
 
-    timer.start(slint::TimerMode::Repeated, Duration::from_secs(1), move || {
+    timer.start(slint::TimerMode::Repeated, Duration::from_millis(250), move || {
         let mut state = state_copy.borrow_mut();
         let remaining = state.remaining();
         
@@ -189,8 +189,6 @@ fn main() -> Result<(), slint::PlatformError> {
                         state.stop_alert();
                     } else {
                         // Blink 1s on, 1s off
-                        // First second: Visible (elapsed < 1). Second second: Hidden (elapsed < 2).
-                        // 0..1: Visible. 1..2: Hidden.
                         if (elapsed.as_secs() % 2) == 1 {
                              display_visible = false;
                         }
@@ -198,14 +196,28 @@ fn main() -> Result<(), slint::PlatformError> {
                 }
             }
 
-            let total_seconds = remaining.as_secs();
+            let total_millis = remaining.as_millis();
+            let total_seconds = total_millis / 1000;
             let minutes = total_seconds / 60;
             let seconds = total_seconds % 60;
-            let time_str = format!("{:02}:{:02}", minutes, seconds);
-            let time_shared_str = slint::SharedString::from(if display_visible { time_str } else { "".to_string() });
             
-            if ui.get_time_display() != time_shared_str {
-                ui.set_time_display(time_shared_str);
+            if display_visible {
+                let minutes_str = format!("{:02}", minutes);
+                let seconds_str = format!("{:02}", seconds);
+                let colon_vis = if state.running && !state.alerting {
+                    // Flash every 500ms
+                    (total_millis / 500) % 2 == 0
+                } else {
+                    true
+                };
+                
+                ui.set_minutes_display(minutes_str.into());
+                ui.set_seconds_display(seconds_str.into());
+                ui.set_colon_visible(colon_vis);
+            } else {
+                ui.set_minutes_display("".into());
+                ui.set_seconds_display("".into());
+                ui.set_colon_visible(false);
             }
             
             if ui.get_timer_running() != state.running {
@@ -317,8 +329,9 @@ fn main() -> Result<(), slint::PlatformError> {
         state.reset();
         
         if let Some(ui) = ui_handle.upgrade() {
-            let time_str = format!("{:02}:00", duration_mins);
-            ui.set_time_display(slint::SharedString::from(time_str));
+            ui.set_minutes_display(format!("{:02}", duration_mins).into());
+            ui.set_seconds_display("00".into());
+            ui.set_colon_visible(true);
             ui.set_timer_running(false);
         }
     });
