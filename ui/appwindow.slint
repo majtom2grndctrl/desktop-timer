@@ -80,7 +80,7 @@ export component AppWindow inherits Window {
                     spacing: 0px;
                     Text {
                         text: root.minutes-display;
-                        font-size: 32px;
+                        font-size: 40px;
                         font-family: "Lato";
                         color: white;
                         horizontal-alignment: right;
@@ -89,7 +89,8 @@ export component AppWindow inherits Window {
                     Text {
                         text: ":";
                         visible: root.colon-visible;
-                        font-size: 32px;
+                        width: 13px;
+                        font-size: 40px;
                         font-family: "Lato";
                         color: white;
                         horizontal-alignment: center;
@@ -97,7 +98,7 @@ export component AppWindow inherits Window {
                     }
                     Text {
                         text: root.seconds-display;
-                        font-size: 32px;
+                        font-size: 40px;
                         font-family: "Lato";
                         color: white;
                         horizontal-alignment: left;
@@ -112,9 +113,9 @@ export component AppWindow inherits Window {
                 border-radius: 16px;
                 border-width: 1px;
                 border-color: #444;
-                            drop-shadow-color: rgba(0, 0, 0, 1.0);
-                            drop-shadow-blur: 24px;
-                            clip: true;
+                drop-shadow-color: rgba(0, 0, 0, 1.0);
+                drop-shadow-blur: 24px;
+                clip: true;
                 height: 34px;
                 width: 162px;
 
