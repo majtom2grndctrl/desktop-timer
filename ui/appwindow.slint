@@ -4,7 +4,9 @@ import "../assets/fonts/Arimo-Regular.ttf";
 import "../assets/fonts/Arimo-Bold.ttf";
 
 export component AppWindow inherits Window {
-    in property <string> minutes-display: "10";
+    in property <string> minutes-tens-display: "1";
+    in property <string> minutes-ones-display: "0";
+    in property <bool> minutes-is-single-digit: false;
     in property <string> seconds-display: "00";
     in property <bool> colon-visible: true;
     in property <bool> timer-running: false;
@@ -76,21 +78,36 @@ export component AppWindow inherits Window {
 
                 HorizontalLayout {
                     alignment: center;
-                    spacing: 0px;
-                    Text {
-                        text: root.minutes-display;
-                        font-size: 40px;
-                        font-family: "Mona Sans";
-                        font-weight: 300;
-                        color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
-                        horizontal-alignment: right;
-                        vertical-alignment: center;
-                        width: 56px;
-                        animate color { duration: 300ms; easing: ease-in-out; }
+                    spacing: 4px;
+                    HorizontalLayout {
+                        width: 48px;
+                        spacing: 0px;
+
+                        Text {
+                            text: root.minutes-tens-display;
+                            font-size: 40px;
+                            font-family: "Mona Sans";
+                            font-weight: 300;
+                            color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
+                            opacity: root.minutes-is-single-digit ? 0.3 : 1.0;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                            animate color { duration: 300ms; easing: ease-in-out; }
+                        }
+                        Text {
+                            text: root.minutes-ones-display;
+                            font-size: 40px;
+                            font-family: "Mona Sans";
+                            font-weight: 300;
+                            color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                            animate color { duration: 300ms; easing: ease-in-out; }
+                        }
+                        Rectangle { width: 2px; }
                     }
                     Text {
                         text: ":";
-                        width: 13px;
                         font-size: 40px;
                         font-family: "Mona Sans";
                         font-weight: 300;
@@ -108,7 +125,7 @@ export component AppWindow inherits Window {
                         color: touch.has-hover ? white : rgba(240, 240, 240, 0.85);
                         horizontal-alignment: left;
                         vertical-alignment: center;
-                        width: 64px;
+                        width: 48px;
                         animate color { duration: 300ms; easing: ease-in-out; }
                     }
                 }

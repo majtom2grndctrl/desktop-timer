@@ -202,7 +202,10 @@ fn main() -> Result<(), slint::PlatformError> {
             let seconds = total_seconds % 60;
             
             if display_visible {
-                let minutes_str = format!("{}", minutes);
+                let minutes_tens = (minutes / 10).to_string();
+                let minutes_ones = (minutes % 10).to_string();
+                let is_single = minutes < 10;
+                
                 let seconds_str = format!("{:02}", seconds);
                 let colon_vis = if state.running && !state.alerting {
                     // Flash every 750ms
@@ -211,11 +214,15 @@ fn main() -> Result<(), slint::PlatformError> {
                     true
                 };
                 
-                ui.set_minutes_display(minutes_str.into());
+                ui.set_minutes_tens_display(minutes_tens.into());
+                ui.set_minutes_ones_display(minutes_ones.into());
+                ui.set_minutes_is_single_digit(is_single);
                 ui.set_seconds_display(seconds_str.into());
                 ui.set_colon_visible(colon_vis);
             } else {
-                ui.set_minutes_display("".into());
+                ui.set_minutes_tens_display("".into());
+                ui.set_minutes_ones_display("".into());
+                ui.set_minutes_is_single_digit(false);
                 ui.set_seconds_display("".into());
                 ui.set_colon_visible(false);
             }
@@ -329,7 +336,9 @@ fn main() -> Result<(), slint::PlatformError> {
         state.reset();
         
         if let Some(ui) = ui_handle.upgrade() {
-            ui.set_minutes_display(format!("{}", duration_mins).into());
+            ui.set_minutes_tens_display(((duration_mins / 10).to_string()).into());
+            ui.set_minutes_ones_display(((duration_mins % 10).to_string()).into());
+            ui.set_minutes_is_single_digit(duration_mins < 10);
             ui.set_seconds_display("00".into());
             ui.set_colon_visible(true);
             ui.set_timer_running(false);
