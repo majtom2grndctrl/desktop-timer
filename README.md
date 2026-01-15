@@ -1,8 +1,8 @@
-# desktop-timer
+# Desktop Timer
 
 A lightweight desktop timer for creating deadline pressure.
 
-Target platform: **macOS on an Intel MacBook Pro**.
+Target platform: **macOS**.
 
 ## Product goals
 
@@ -28,7 +28,7 @@ More detailed notes:
 
 ## Current status
 
-MVP is implemented: a small, borderless, always-on-top corner timer with hover controls, a settings overlay, and an audio + blink alert at `0:00`.
+The core application is fully functional, featuring a small, borderless, always-on-top corner timer with hover controls, a settings overlay, and a configurable audio + blink alert.
 
 ## Development
 
@@ -36,11 +36,13 @@ MVP is implemented: a small, borderless, always-on-top corner timer with hover c
 
 - Rust toolchain (stable)
 - Xcode Command Line Tools (`xcode-select --install`)
+- `cargo-bundle` (required for release builds: `cargo install cargo-bundle`)
 
 ### Build / run
 
 - Debug: `cargo run`
-- Release: `cargo run --release`
+- Development (auto-reload): `cargo watch -x run`
+- Release (bundled .app): `cargo bundle --release`
 
 ## Project structure
 
