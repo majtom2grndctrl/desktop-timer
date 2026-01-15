@@ -56,3 +56,7 @@ The core application is fully functional, featuring a small, borderless, always-
 
 - Multi-platform support
 - Complex animations (they tend to increase redraw frequency and CPU/GPU usage)
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
