@@ -18,8 +18,13 @@ export component AppWindow inherits Window {
     out property <length> window-border-radius: spacing-scale-base * 4;
     out property <length> control-pill-radius: 16px;
     out property <length> settings-radius: 8px;
-    out property <length> icon-size: 16px;
-    out property <length> small-font-size: 12px;
+    out property <length> icon-size: spacing-scale-base * 2;
+    out property <length> small-font-size: spacing-scale-base * 1.75;
+
+    out property <length> control-button-width: spacing-scale-base * 6;
+    out property <length> control-button-height: spacing-scale-base * 4;
+    out property <length> settings-button-width: spacing-scale-base * 6;
+    out property <length> settings-button-height: spacing-scale-base * 3;
 
     out property <color> bg-idle: rgba(0, 0, 0, 0.80);
     out property <color> bg-hover: rgba(0, 0, 0, 0.90);
@@ -27,9 +32,9 @@ export component AppWindow inherits Window {
     out property <color> text-hover: #FFFFFF;
     out property <color> border-hover-color: #2a2a2a;
     out property <color> control-pill-bg: #2a2a2a;
-    out property <color> control-pill-border: #444444;
+    out property <color> control-pill-border: #505050;
     out property <color> control-button-idle: #222222;
-    out property <color> control-button-hover: #323232;
+    out property <color> control-button-hover: #383838;
     out property <color> divider-color: #333333;
     out property <color> icon-colorize: #eeeeee;
 
@@ -165,8 +170,8 @@ export component AppWindow inherits Window {
                 drop-shadow-color: rgba(0, 0, 0, 1.0);
                 drop-shadow-blur: 24px;
                 clip: true;
-                height: 34px;
-                width: 122px;
+                height: root.control-button-height;
+                width: root.control-button-width * 3 + 2px; // 3 buttons + 2 dividers
 
                 // Positioning logic
                 x: (parent.width - self.width) / 2;
@@ -182,7 +187,7 @@ export component AppWindow inherits Window {
 
                     Rectangle {
                         background: touch-pause.has-hover ? root.control-button-hover : root.control-button-idle;
-                        width: 40px;
+                        width: root.control-button-width;
                         touch-pause := TouchArea {
                             clicked => { root.toggle-timer(); }
                             accessible-role: button;
@@ -199,7 +204,7 @@ export component AppWindow inherits Window {
                     Rectangle { width: 1px; background: root.divider-color; }
                     Rectangle {
                         background: touch-reset.has-hover ? root.control-button-hover : root.control-button-idle;
-                        width: 40px;
+                        width: root.control-button-width;
                         touch-reset := TouchArea {
                             clicked => { root.reset-timer(); }
                             accessible-role: button;
@@ -216,7 +221,7 @@ export component AppWindow inherits Window {
                     Rectangle { width: 1px; background: root.divider-color; }
                     Rectangle {
                         background: touch-set.has-hover ? root.control-button-hover : root.control-button-idle;
-                        width: 40px;
+                        width: root.control-button-width;
                         touch-set := TouchArea {
                             clicked => {
                                 root.request-settings-sync();
@@ -254,8 +259,8 @@ export component AppWindow inherits Window {
                     Text { text: "Timer (m):"; vertical-alignment: center; color: root.text-hover; font-size: root.small-font-size; width: 60px; }
                     LineEdit {
                         text <=> root.settings-duration;
-                        width: 40px;
-                        height: 24px;
+                        width: root.control-button-width;
+                        height: root.settings-button-height;
                     }
                 }
                 HorizontalLayout {
@@ -263,8 +268,8 @@ export component AppWindow inherits Window {
                     Text { text: "Alert (m):"; vertical-alignment: center; color: root.text-hover; font-size: root.small-font-size; width: 60px; }
                     LineEdit {
                         text <=> root.settings-alert;
-                        width: 40px;
-                        height: 24px;
+                        width: root.control-button-width;
+                        height: root.settings-button-height;
                     }
                 }
 
@@ -276,8 +281,8 @@ export component AppWindow inherits Window {
                     Rectangle {
                         border-radius: 4px;
                         background: root.control-pill-border;
-                        width: 50px;
-                        height: 24px;
+                        width: root.settings-button-width;
+                        height: root.settings-button-height;
                         TouchArea {
                             clicked => {
                                 root.update-settings(root.settings-duration, root.settings-alert);
@@ -295,8 +300,8 @@ export component AppWindow inherits Window {
                     Rectangle {
                         border-radius: 4px;
                         background: root.control-pill-border;
-                        width: 50px;
-                        height: 24px;
+                        width: root.settings-button-width;
+                        height: root.settings-button-height;
                         TouchArea {
                             clicked => {
                                 root.showing-settings = false;
