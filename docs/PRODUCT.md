@@ -29,10 +29,9 @@ Create a sense of deadline pressure by running a visible countdown timer that is
 - At `0:00`:
   - Stop (do not count into overtime)
   - Blink the time display (1s on, 1s off) for a configurable duration (default: 3 minutes)
-  - Play a provided sound **3 times** (from `assets/sounds/`)
-
-## Nice-to-have (later)
-
+  - Play a provided sound **5 times** (from `assets/sounds/`)
+  
+  ## Nice-to-have (later)
 - Presets (e.g., 5/10/15/25/45 minutes)
 - Gentle “time’s up” notification (visual first; sound optional)
 - Keyboard shortcuts for start/pause/reset
@@ -47,4 +46,4 @@ Create a sense of deadline pressure by running a visible countdown timer that is
 
 - Duration can be entered as minutes in a text input and starts counting down when started.
 - Numeric `mm:ss` updates at most once per second while running (sub-second UI effects like colon blink may update more frequently).
-- When the timer reaches `0:00`, the countdown stops, the time display blinks (1s on / 1s off) for the configured duration (default 3 minutes), and the alert sound plays exactly 3 times.
+- When the timer reaches `0:00`, the countdown stops, the time display blinks (1s on / 1s off) for the configured duration (default 3 minutes), and the alert sound plays exactly 5 times.
