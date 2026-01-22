@@ -175,12 +175,15 @@ export component AppWindow inherits Window {
 
                 // Positioning logic
                 x: (parent.width - self.width) / 2;
-                y: root.show-controls ? parent.height - self.height - 12px : parent.height;
+                y: root.show-controls ? parent.height - self.height - 12px : parent.height - self.height - 4px;
                 opacity: root.show-controls ? 0.8 : 0;
                 visible: self.opacity > 0;
 
-                animate opacity { duration: 300ms; easing: ease-in-out; }
-                animate y { duration: 300ms; easing: ease-in-out; }
+                animate opacity { duration: 150ms; easing: linear; }
+                animate y {
+                    duration: 150ms;
+                    easing: cubic-bezier(0.25, 0.6, 0.75, 1.0);
+                }
 
                 HorizontalLayout {
                     spacing: 0px;
