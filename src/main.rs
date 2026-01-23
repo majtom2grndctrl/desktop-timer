@@ -2,139 +2,15 @@ use log::{info, warn};
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
 use std::cell::RefCell;
-use std::io::Cursor;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+mod audio;
+mod timer;
+use audio::AudioPlayer;
+use timer::{TimerState, DEFAULT_ALERT_MINUTES, DEFAULT_ALERT_REPEATS, DEFAULT_TIMER_MINUTES};
+
 slint::include_modules!();
-
-const DEFAULT_TIMER_MINUTES: u64 = 15;
-const DEFAULT_ALERT_MINUTES: u64 = 5;
-const DEFAULT_ALERT_REPEATS: u32 = 5;
-
-struct TimerState {
-    target_duration: Duration,
-    alert_duration: Duration,
-    elapsed_accumulated: Duration,
-    start_time: Option<Instant>,
-    running: bool,
-    alerting: bool,
-    alert_start_time: Option<Instant>,
-    sink: Option<rodio::Sink>,
-    _stream: Option<rodio::OutputStream>,
-}
-
-impl TimerState {
-    fn new() -> Self {
-        Self {
-            target_duration: Duration::from_secs(DEFAULT_TIMER_MINUTES * 60),
-            alert_duration: Duration::from_secs(DEFAULT_ALERT_MINUTES * 60),
-            elapsed_accumulated: Duration::ZERO,
-            start_time: None,
-            running: false,
-            alerting: false,
-            alert_start_time: None,
-            sink: None,
-            _stream: None,
-        }
-    }
-
-    fn remaining(&self) -> Duration {
-        let elapsed_current = if self.running {
-            if let Some(start) = self.start_time {
-                start.elapsed()
-            } else {
-                Duration::ZERO
-            }
-        } else {
-            Duration::ZERO
-        };
-
-        let total_elapsed = self.elapsed_accumulated + elapsed_current;
-        if total_elapsed >= self.target_duration {
-            Duration::ZERO
-        } else {
-            self.target_duration - total_elapsed
-        }
-    }
-
-    fn stop_alert(&mut self) {
-        self.alerting = false;
-        self.alert_start_time = None;
-        if let Some(sink) = self.sink.take() {
-            sink.stop();
-        }
-        self._stream = None;
-    }
-
-    fn toggle(&mut self) {
-        if self.alerting {
-            // Stop alerting
-            self.stop_alert();
-            return;
-        }
-
-        if self.running {
-            // Pause
-            if let Some(start) = self.start_time {
-                self.elapsed_accumulated += start.elapsed();
-            }
-            self.start_time = None;
-            self.running = false;
-        } else {
-            // Start
-            if self.remaining().is_zero() {
-                // Restart if finished
-                self.elapsed_accumulated = Duration::ZERO;
-            }
-            self.start_time = Some(Instant::now());
-            self.running = true;
-        }
-    }
-
-    fn reset(&mut self) {
-        self.running = false;
-        self.start_time = None;
-        self.elapsed_accumulated = Duration::ZERO;
-        self.stop_alert();
-    }
-}
-
-fn play_alert_sound(state: &mut TimerState) {
-    let stream = match rodio::OutputStreamBuilder::open_default_stream() {
-        Ok(output) => output,
-        Err(err) => {
-            warn!("audio output init failed: {:?}", err);
-            return;
-        }
-    };
-
-    let sink = rodio::Sink::connect_new(stream.mixer());
-
-    let sound_data = include_bytes!("../assets/sounds/825219__fenrir21__formula-1-radio.mp3");
-    let mut appended = 0;
-
-    for _ in 0..DEFAULT_ALERT_REPEATS {
-        let cursor = Cursor::new(sound_data.as_ref());
-        match rodio::Decoder::try_from(cursor) {
-            Ok(source) => {
-                sink.append(source);
-                appended += 1;
-            }
-            Err(err) => {
-                warn!("audio decode failed: {:?}", err);
-            }
-        }
-    }
-
-    if appended == 0 {
-        warn!("no alert audio sources appended; skipping playback");
-        return;
-    }
-
-    state.sink = Some(sink);
-    state._stream = Some(stream);
-}
 
 fn main() -> Result<(), slint::PlatformError> {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
@@ -168,48 +44,51 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.set_minutes_is_single_digit(DEFAULT_TIMER_MINUTES < 10);
     ui.set_settings_duration(DEFAULT_TIMER_MINUTES.to_string().into());
     ui.set_settings_alert(DEFAULT_ALERT_MINUTES.to_string().into());
+    ui.set_settings_repeats(DEFAULT_ALERT_REPEATS.to_string().into());
 
     // --- Timer Logic ---
     let state = Rc::new(RefCell::new(TimerState::new()));
+    let audio_player = Rc::new(RefCell::new(AudioPlayer::new()));
     let timer = slint::Timer::default();
 
     let ui_handle = ui.as_weak();
     let state_copy = state.clone();
+    let audio_copy = audio_player.clone();
 
     timer.start(
         slint::TimerMode::Repeated,
         Duration::from_millis(250),
         move || {
+            let now = Instant::now();
             let mut state = state_copy.borrow_mut();
-            let remaining = state.remaining();
+            let mut audio = audio_copy.borrow_mut();
 
-            // Check audio status
-            let is_audio_playing = state.sink.as_ref().map(|s| !s.empty()).unwrap_or(false);
-
-            if state.running && remaining.is_zero() {
-                // Time's up!
-                state.running = false;
-                state.start_time = None;
-                state.elapsed_accumulated = state.target_duration;
-
-                // Trigger alert
-                state.alerting = true;
-                state.alert_start_time = Some(Instant::now());
-
-                play_alert_sound(&mut state);
+            // Check if timer just finished
+            if state.check_finish(now) {
+                audio.play(state.alert_repeats);
             }
+
+            // Sync audio state
+            // If the state is no longer alerting (e.g. timed out), stop audio
+            if !state.alerting && audio.is_playing() {
+                audio.stop();
+            }
+
+            let remaining = state.remaining(now);
+            let is_audio_playing = audio.is_playing();
 
             if let Some(ui) = ui_handle.upgrade() {
                 // Update Shimmer State
                 ui.set_alert_active(is_audio_playing);
 
-                // Handle Alert Blink
+                // Handle Alert Blink and Timeout
                 let mut display_visible = true;
                 if state.alerting {
                     if let Some(start) = state.alert_start_time {
-                        let elapsed = start.elapsed();
+                        let elapsed = now.duration_since(start);
                         if elapsed > state.alert_duration {
                             state.stop_alert();
+                            audio.stop();
                         } else {
                             // Blink 1s on, 1s off
                             if (elapsed.as_secs() % 2) == 1 {
@@ -258,13 +137,20 @@ fn main() -> Result<(), slint::PlatformError> {
     );
 
     let state_copy = state.clone();
+    let audio_copy = audio_player.clone();
     ui.on_toggle_timer(move || {
-        state_copy.borrow_mut().toggle();
+        let mut state = state_copy.borrow_mut();
+        let stopped_alert = state.toggle(Instant::now());
+        if stopped_alert {
+            audio_copy.borrow_mut().stop();
+        }
     });
 
     let state_copy = state.clone();
+    let audio_copy = audio_player.clone();
     ui.on_reset_timer(move || {
         state_copy.borrow_mut().reset();
+        audio_copy.borrow_mut().stop();
     });
 
     let ui_handle = ui.as_weak();
@@ -277,6 +163,9 @@ fn main() -> Result<(), slint::PlatformError> {
             ));
             ui.set_settings_alert(slint::SharedString::from(
                 (state.alert_duration.as_secs() / 60).to_string(),
+            ));
+            ui.set_settings_repeats(slint::SharedString::from(
+                state.alert_repeats.to_string(),
             ));
         }
     });
@@ -347,8 +236,9 @@ fn main() -> Result<(), slint::PlatformError> {
     });
 
     let state_copy = state.clone();
+    let audio_copy = audio_player.clone();
     let ui_handle = ui.as_weak();
-    ui.on_update_settings(move |duration_str, alert_str| {
+    ui.on_update_settings(move |duration_str, alert_str, repeats_str| {
         let duration_mins: u64 = match duration_str.parse() {
             Ok(value) => value,
             Err(err) => {
@@ -363,11 +253,20 @@ fn main() -> Result<(), slint::PlatformError> {
                 DEFAULT_ALERT_MINUTES
             }
         };
+        let repeats: u32 = match repeats_str.parse::<u32>() {
+            Ok(value) => value.min(60), // Cap at 60 repeats to prevent UI freeze/OOM
+            Err(err) => {
+                warn!("invalid alert repeats {:?}: {:?}", repeats_str, err);
+                DEFAULT_ALERT_REPEATS
+            }
+        };
 
         let mut state = state_copy.borrow_mut();
         state.target_duration = Duration::from_secs(duration_mins * 60);
         state.alert_duration = Duration::from_secs(alert_mins * 60);
+        state.alert_repeats = repeats;
         state.reset();
+        audio_copy.borrow_mut().stop();
 
         if let Some(ui) = ui_handle.upgrade() {
             ui.set_minutes_tens_display(((duration_mins / 10).to_string()).into());

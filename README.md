@@ -46,7 +46,10 @@ The core application is fully functional, featuring a small, borderless, always-
 
 ## Project structure
 
-- `src/`: Rust application code (timer logic + winit window hooks)
+- `src/`: Rust application code
+  - `main.rs`: Entry point and UI/Event coordination
+  - `timer.rs`: Pure timer logic (state machine)
+  - `audio.rs`: Audio playback handling
 - `ui/`: Slint `.slint` files (compiled by `build.rs`)
 - `assets/`: bundled assets (e.g., fonts)
   - `assets/fonts/`: font files to embed

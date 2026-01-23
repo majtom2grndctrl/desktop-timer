@@ -52,10 +52,11 @@ export component AppWindow inherits Window {
     property <bool> showing-settings: false;
     in-out property <string> settings-duration: "";
     in-out property <string> settings-alert: "";
+    in-out property <string> settings-repeats: "";
 
     callback toggle-timer();
     callback reset-timer();
-    callback update-settings(string, string); // duration, alert
+    callback update-settings(string, string, string); // duration, alert, repeats
     callback request-settings-sync();
     callback request-drag();
     callback drag-finished();
@@ -326,6 +327,15 @@ export component AppWindow inherits Window {
                         height: root.settings-button-height;
                     }
                 }
+                HorizontalLayout {
+                    spacing: 5px;
+                    Text { text: "Sound (x):"; vertical-alignment: center; color: root.text-hover; font-size: root.small-font-size; width: 60px; }
+                    LineEdit {
+                        text <=> root.settings-repeats;
+                        width: root.control-button-width;
+                        height: root.settings-button-height;
+                    }
+                }
 
                 HorizontalLayout {
                     alignment: center;
@@ -339,7 +349,7 @@ export component AppWindow inherits Window {
                         height: root.settings-button-height;
                         TouchArea {
                             clicked => {
-                                root.update-settings(root.settings-duration, root.settings-alert);
+                                root.update-settings(root.settings-duration, root.settings-alert, root.settings-repeats);
                                 root.showing-settings = false;
                             }
                         }

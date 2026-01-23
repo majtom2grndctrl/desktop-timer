@@ -38,12 +38,14 @@ Notes:
 
 ## Timer logic
 
-- Use a monotonic time source (`std::time::Instant`) to avoid issues with system clock changes.
-- Derive “remaining time” from a start time + duration.
-- Be robust to sleep/wake: on wake, recompute remaining time from `Instant` rather than counting ticks.
-- At `0:00`, stop the countdown and trigger a bounded alert sequence:
-  - blink the time display (1s on / 1s off) for a configurable duration (default 5 minutes)
-  - play a provided sound 5 times
+- **Architecture:** The core logic is encapsulated in a pure "State Machine" module (`src/timer.rs`).
+  - It maintains the timer state (duration, running/paused, alert status) but performs no I/O or side effects.
+  - It accepts the current time (`std::time::Instant`) as an argument for all state transitions, ensuring deterministic behavior and testability.
+- **Time Source:** Uses `std::time::Instant` (monotonic) to avoid issues with system clock changes.
+- **State Management:**
+  - `TimerState` derives "remaining time" from a start time + duration.
+  - Robust to sleep/wake: on wake, recompute remaining time from `Instant` rather than counting ticks.
+- **Alert Trigger:** At `0:00`, the logic transitions to an "alerting" state. The main application loop observes this state change to trigger side effects (sound/visuals).
 
 Alert interaction:
 
@@ -77,5 +79,8 @@ Notes:
 
 - Sound asset: `assets/sounds/825219__fenrir21__formula-1-radio.mp3`
 - Track asset licensing notes in `assets/sounds/licenses.md`.
-- Audio is implemented with `rodio` + `minimp3` and plays the MP3 5 times back-to-back.
-- Playback uses a `rodio::Sink` stored on the timer state so reset/stop can interrupt audio immediately.
+- **Implementation:**
+  - Audio logic is encapsulated in `src/audio.rs` (`AudioPlayer`).
+  - Uses `rodio` + `minimp3` to play the MP3 5 times back-to-back.
+  - The `AudioPlayer` manages the `rodio::Sink` and `OutputStream`, exposing simple `play()` and `stop()` methods to the main application.
+  - Audio is stopped immediately on timer reset or stop.
