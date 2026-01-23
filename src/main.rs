@@ -183,6 +183,9 @@ fn main() -> Result<(), slint::PlatformError> {
             let mut state = state_copy.borrow_mut();
             let remaining = state.remaining();
 
+            // Check audio status
+            let is_audio_playing = state.sink.as_ref().map(|s| !s.empty()).unwrap_or(false);
+
             if state.running && remaining.is_zero() {
                 // Time's up!
                 state.running = false;
@@ -197,6 +200,9 @@ fn main() -> Result<(), slint::PlatformError> {
             }
 
             if let Some(ui) = ui_handle.upgrade() {
+                // Update Shimmer State
+                ui.set_alert_active(is_audio_playing);
+
                 // Handle Alert Blink
                 let mut display_visible = true;
                 if state.alerting {

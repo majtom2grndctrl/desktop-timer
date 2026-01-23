@@ -10,6 +10,7 @@ export component AppWindow inherits Window {
     in property <string> seconds-display: "00";
     in property <bool> colon-visible: true;
     in property <bool> timer-running: false;
+    in property <bool> alert-active: false;
     property <bool> show-controls: touch.has-hover;
 
     // Design Tokens
@@ -37,6 +38,13 @@ export component AppWindow inherits Window {
     out property <color> control-button-hover: #383838;
     out property <color> divider-color: #333333;
     out property <color> icon-colorize: #eeeeee;
+    out property <color> border-shimmer-color: rgba(255, 255, 255, 0.6);
+
+    // Animation Tuning
+    property <duration> shimmer-duration: 3s;
+    property <float> shimmer-duty-cycle: 0.7; // Active for 70% of the cycle
+    property <length> shimmer-streak-width: 200px;
+    property <length> shimmer-offset: 100px; // Diagonal offset
 
     default-font-family: "Arimo";
 
@@ -78,9 +86,53 @@ export component AppWindow inherits Window {
         background: touch.has-hover ? root.bg-hover : root.bg-idle;
         animate background { duration: 300ms; easing: ease-in-out; }
         border-radius: root.window-border-radius;
-        border-width: touch.has-hover ? 1px : 0px;
-        border-color: root.border-hover-color;
+        border-width: 0px; 
         clip: true;
+
+        // Optimized Top/Bottom Shimmer Streaks & Border
+        // Active when the alarm is sounding
+        // NOTE: This block must be defined BEFORE the content (TouchArea) to ensure
+        // the shimmer is drawn BEHIND the text and controls.
+        if (root.alert-active) : Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: root.window-border-radius;
+            border-width: 1px;
+            border-color: root.border-hover-color;
+            
+            property <float> progress: 0;
+            property <length> streak-width: root.shimmer-streak-width;
+            property <bool> is-active: self.progress < root.shimmer-duty-cycle;
+            // Ensure travel range accounts for the offset
+            property <length> active-x: -self.streak-width + (self.progress / root.shimmer-duty-cycle) * (parent.width + self.streak-width + root.shimmer-offset);
+
+            init => { progress = 1.0; }
+            animate progress {
+                duration: root.shimmer-duration;
+                iteration-count: -1;
+                easing: linear;
+            }
+
+            // Top Streak (leading)
+            Rectangle {
+                x: parent.active-x;
+                y: 0;
+                width: parent.streak-width;
+                height: 2px;
+                visible: parent.is-active;
+                background: @linear-gradient(160deg, transparent, root.border-shimmer-color, transparent);
+            }
+
+            // Bottom Streak (heavily offset for strong diagonal look)
+            Rectangle {
+                x: parent.active-x - root.shimmer-offset;
+                y: parent.height - 2px;
+                width: parent.streak-width;
+                height: 2px;
+                visible: parent.is-active;
+                background: @linear-gradient(160deg, transparent, root.border-shimmer-color, transparent);
+            }
+        }
 
         touch := TouchArea {
             width: 100%;
@@ -158,7 +210,6 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-
             }
 
             // Controls Overlay (Absolutely positioned at bottom)
