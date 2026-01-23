@@ -42,7 +42,7 @@ Notes:
 - Derive “remaining time” from a start time + duration.
 - Be robust to sleep/wake: on wake, recompute remaining time from `Instant` rather than counting ticks.
 - At `0:00`, stop the countdown and trigger a bounded alert sequence:
-  - blink the time display (1s on / 1s off) for a configurable duration (default 3 minutes)
+  - blink the time display (1s on / 1s off) for a configurable duration (default 5 minutes)
   - play a provided sound 5 times
 
 Alert interaction:

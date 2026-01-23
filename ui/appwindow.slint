@@ -4,8 +4,8 @@ import "../assets/fonts/Arimo-Regular.ttf";
 import "../assets/fonts/Arimo-Bold.ttf";
 
 export component AppWindow inherits Window {
-    in property <string> minutes-tens-display: "1";
-    in property <string> minutes-ones-display: "0";
+    in property <string> minutes-tens-display: "";
+    in property <string> minutes-ones-display: "";
     in property <bool> minutes-is-single-digit: false;
     in property <string> seconds-display: "00";
     in property <bool> colon-visible: true;
@@ -42,8 +42,8 @@ export component AppWindow inherits Window {
 
     // Settings state
     property <bool> showing-settings: false;
-    in-out property <string> settings-duration: "10";
-    in-out property <string> settings-alert: "3";
+    in-out property <string> settings-duration: "";
+    in-out property <string> settings-alert: "";
 
     callback toggle-timer();
     callback reset-timer();

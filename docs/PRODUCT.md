@@ -16,10 +16,10 @@ Create a sense of deadline pressure by running a visible countdown timer that is
 ## Functional requirements (MVP)
 
 - Set a countdown duration (minutes via a simple text input)
-- Configure the “time’s up” alert duration in the same UI (minutes; default: 3)
+- Configure the “time’s up” alert duration in the same UI (minutes; default: 5)
 - Start / pause / reset
 - Display remaining time prominently
-- Default timer duration on first launch: 10 minutes
+- Default timer duration on first launch: 15 minutes
 - “Settings” UI:
   - Normal clock state shows only the time; controls appear on hover.
   - A settings button (gear icon) opens an overlay to edit timer minutes + alert minutes.
@@ -28,7 +28,7 @@ Create a sense of deadline pressure by running a visible countdown timer that is
     - “Cancel” and `Esc` close the overlay without applying changes.
 - At `0:00`:
   - Stop (do not count into overtime)
-  - Blink the time display (1s on, 1s off) for a configurable duration (default: 3 minutes)
+  - Blink the time display (1s on, 1s off) for a configurable duration (default: 5 minutes)
   - Play a provided sound **5 times** (from `assets/sounds/`)
   
   ## Nice-to-have (later)
@@ -46,4 +46,4 @@ Create a sense of deadline pressure by running a visible countdown timer that is
 
 - Duration can be entered as minutes in a text input and starts counting down when started.
 - Numeric `mm:ss` updates at most once per second while running (sub-second UI effects like colon blink may update more frequently).
-- When the timer reaches `0:00`, the countdown stops, the time display blinks (1s on / 1s off) for the configured duration (default 3 minutes), and the alert sound plays exactly 5 times.
+- When the timer reaches `0:00`, the countdown stops, the time display blinks (1s on / 1s off) for the configured duration (default 5 minutes), and the alert sound plays exactly 5 times.

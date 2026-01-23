@@ -8,6 +8,10 @@ use std::time::{Duration, Instant};
 
 slint::include_modules!();
 
+const DEFAULT_TIMER_MINUTES: u64 = 15;
+const DEFAULT_ALERT_MINUTES: u64 = 5;
+const DEFAULT_ALERT_REPEATS: u32 = 5;
+
 struct TimerState {
     target_duration: Duration,
     alert_duration: Duration,
@@ -21,10 +25,10 @@ struct TimerState {
 }
 
 impl TimerState {
-    fn new(minutes: u64) -> Self {
+    fn new() -> Self {
         Self {
-            target_duration: Duration::from_secs(minutes * 60),
-            alert_duration: Duration::from_secs(3 * 60), // Default 3 minutes
+            target_duration: Duration::from_secs(DEFAULT_TIMER_MINUTES * 60),
+            alert_duration: Duration::from_secs(DEFAULT_ALERT_MINUTES * 60),
             elapsed_accumulated: Duration::ZERO,
             start_time: None,
             running: false,
@@ -110,7 +114,7 @@ fn play_alert_sound(state: &mut TimerState) {
     let sound_data = include_bytes!("../assets/sounds/825219__fenrir21__formula-1-radio.mp3");
     let mut appended = 0;
 
-    for _ in 0..5 {
+    for _ in 0..DEFAULT_ALERT_REPEATS {
         let cursor = Cursor::new(sound_data.as_ref());
         match rodio::Decoder::try_from(cursor) {
             Ok(source) => {
@@ -158,8 +162,15 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     });
 
+    // --- Initial UI state from constants ---
+    ui.set_minutes_tens_display(((DEFAULT_TIMER_MINUTES / 10).to_string()).into());
+    ui.set_minutes_ones_display(((DEFAULT_TIMER_MINUTES % 10).to_string()).into());
+    ui.set_minutes_is_single_digit(DEFAULT_TIMER_MINUTES < 10);
+    ui.set_settings_duration(DEFAULT_TIMER_MINUTES.to_string().into());
+    ui.set_settings_alert(DEFAULT_ALERT_MINUTES.to_string().into());
+
     // --- Timer Logic ---
-    let state = Rc::new(RefCell::new(TimerState::new(10)));
+    let state = Rc::new(RefCell::new(TimerState::new()));
     let timer = slint::Timer::default();
 
     let ui_handle = ui.as_weak();
@@ -336,14 +347,14 @@ fn main() -> Result<(), slint::PlatformError> {
             Ok(value) => value,
             Err(err) => {
                 warn!("invalid timer duration {:?}: {:?}", duration_str, err);
-                10
+                DEFAULT_TIMER_MINUTES
             }
         };
         let alert_mins: u64 = match alert_str.parse() {
             Ok(value) => value,
             Err(err) => {
                 warn!("invalid alert duration {:?}: {:?}", alert_str, err);
-                3
+                DEFAULT_ALERT_MINUTES
             }
         };
 

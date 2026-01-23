@@ -57,4 +57,4 @@ These should be treated as defaults and tuned after seeing the app on-screen.
 
 - Avoid continuous animation.
 - Hover switches between two states (idle/hover) with a short transition to avoid harsh changes.
-- “Time’s up” should blink the time display (1s on / 1s off) for a bounded, configurable duration (default 3 minutes).
+- “Time’s up” should blink the time display (1s on / 1s off) for a bounded, configurable duration (default 5 minutes).
