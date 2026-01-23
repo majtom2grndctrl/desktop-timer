@@ -31,7 +31,8 @@ export component AppWindow inherits Window {
     out property <color> bg-hover: rgba(0, 0, 0, 0.90);
     out property <color> text-idle: rgba(240, 240, 240, 0.85);
     out property <color> text-hover: #FFFFFF;
-    out property <color> border-hover-color: #2a2a2a;
+    out property <color> border-idle: rgba(128, 128, 128, 0.4);
+    out property <color> border-hover: rgba(164, 164, 164, 0.5);
     out property <color> control-pill-bg: #2a2a2a;
     out property <color> control-pill-border: #505050;
     out property <color> control-button-idle: #222222;
@@ -44,7 +45,7 @@ export component AppWindow inherits Window {
     property <duration> shimmer-duration: 3s;
     property <float> shimmer-duty-cycle: 0.7; // Active for 70% of the cycle
     property <length> shimmer-streak-width: 200px;
-    property <length> shimmer-offset: 100px; // Diagonal offset
+    property <length> shimmer-offset: 190px; // Diagonal offset
 
     default-font-family: "Arimo";
 
@@ -85,9 +86,11 @@ export component AppWindow inherits Window {
         width: 100%;
         height: 100%;
         background: touch.has-hover ? root.bg-hover : root.bg-idle;
-        animate background { duration: 300ms; easing: ease-in-out; }
+        animate background { duration: 150ms; easing: ease-in-out; }
         border-radius: root.window-border-radius;
-        border-width: 0px; 
+        border-width: 1px;
+        border-color: touch.has-hover ? root.border-hover : root.border-idle;
+        animate border-color { duration: 150ms; easing: ease-in-out; }
         clip: true;
 
         // Optimized Top/Bottom Shimmer Streaks & Border
@@ -99,8 +102,8 @@ export component AppWindow inherits Window {
             height: 100%;
             border-radius: root.window-border-radius;
             border-width: 1px;
-            border-color: root.border-hover-color;
-            
+            border-color: root.border-hover;
+
             property <float> progress: 0;
             property <length> streak-width: root.shimmer-streak-width;
             property <bool> is-active: self.progress < root.shimmer-duty-cycle;
@@ -196,7 +199,7 @@ export component AppWindow inherits Window {
                             opacity: root.colon-visible ? 1.0 : 0.2;
                             horizontal-alignment: center;
                             vertical-alignment: center;
-                            animate color { duration: 300ms; easing: ease-in-out; }
+                            animate color { duration: 150ms; easing: ease-in-out; }
                         }
                         Text {
                             text: root.seconds-display;
@@ -207,7 +210,7 @@ export component AppWindow inherits Window {
                             horizontal-alignment: left;
                             vertical-alignment: center;
                             width: root.timer-font-size * 1.2;
-                            animate color { duration: 300ms; easing: ease-in-out; }
+                            animate color { duration: 150ms; easing: ease-in-out; }
                         }
                     }
                 }
